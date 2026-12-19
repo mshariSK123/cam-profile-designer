@@ -182,6 +182,8 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
 .add{margin-top:8px;width:100%;min-height:40px;border:1.5px dashed #ffffffb0;border-radius:6px;background:transparent;color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .add:hover{background:#ffffff14}.add:disabled{opacity:.45;cursor:default}
 
+.num.spd input{padding-right:86px}.panel .num.spd select{position:absolute;right:2px;top:2px;width:78px;height:38px;min-height:38px;border:0;border-left:1px solid #c9cedb;border-radius:0 3px 3px 0;font-size:14px;padding:0 6px;background:#eef1f7;color:#14171f;cursor:pointer}.panel .num.spd select:focus-visible{outline:3px solid #ffb35c;outline-offset:-3px}
+
 </style>
 </head>
 <body>
@@ -196,7 +198,7 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
       <label><input type="radio" name="input" id="i-angle" value="angle">By angle</label>
     </div>
     <p class="hint" id="modeHint"></p>
-    <div class="row" id="rpmRow"><label for="rpm">Cam speed</label><div class="num"><input id="rpm" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-rpm"><span>RPM</span></div><p class="err" id="e-rpm"></p></div>
+    <div class="row" id="rpmRow"><label for="rpm">Cam speed</label><div class="num spd"><input id="rpm" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-rpm"><select id="spdUnit" aria-label="Cam speed unit"><option value="rpm">RPM</option><option value="rads">rad/s</option></select></div><p class="err" id="e-rpm"></p></div>
     <ol class="segs" id="segs" aria-label="Motion segments"></ol>
     <p class="segsum" id="segsum" aria-live="polite"></p>
     <p class="err" id="e-segs"></p>
@@ -745,7 +747,7 @@ const CamCore = (() => {
   }
 
   function checks(p, m, x, cut, maxR) {
-    const list = [], r1 = v => v.toFixed(1), phi = Math.abs(x.phiMax.phi), ph = m.phases.find(q => q.index === x.phiMax.pi), where = ph ? ph.name.toLowerCase() : 'the motion';
+    const list = [], r1 = v => v.toFixed(1).replace('-', '−'), phi = Math.abs(x.phiMax.phi), ph = m.phases.find(q => q.index === x.phiMax.pi), where = ph ? ph.name.toLowerCase() : 'the motion';
     const base = () => { const b = suggestBase(p); return b ? ` A base circle of ${b} mm or more would clear this.` : ''; };
     const over = phi > LIMITS.pressure, rho = x.rhoMin.rho, peak = over && phi < LIMITS.pressure + 0.05 ? phi.toFixed(3) : r1(phi);
     const t = list => [...new Set(list.map(q => `${fmt(+q.time.toFixed(4))} s`))].join(', ');
@@ -847,6 +849,9 @@ function segRow(s, i) {
   return li;
 }
 function writeSegs(segs) { segBox.replaceChildren(...segs.map(segRow)); }
+const W = 2 * Math.PI / 60, rads = () => $('spdUnit').value === 'rads';
+// the speed box shows RPM or rad/s; the design always uses RPM
+const toRpm = v => rads() && isFinite(v) ? +(v / W).toFixed(5) : v, fromRpm = r => rads() ? +(r * W).toFixed(6) : r;
 const numOf = el => { const v = el.value.trim(); return v === '' ? NaN : Number(v); };
 function readSegs() {
   return [...segBox.children].map(li => {
@@ -870,6 +875,7 @@ function hiddenKeys(p) {
 function read() {
   const p = {};
   for (const k of NUM) { const v = $(k).value.trim(); p[k] = v === '' ? NaN : Number(v); }
+  p.rpm = toRpm(p.rpm); p.speedUnit = rads() ? 'rads' : 'rpm';
   p.input = $('i-angle').checked ? 'angle' : 'time';
   p.segs = readSegs();
   p.follower = ['knife', 'roller', 'flat', 'spherical'].find(k => $('f-' + k).checked) || 'roller';
@@ -880,7 +886,9 @@ function read() {
 }
 function write(p) {
   p = C.normalize(p);
+  $('spdUnit').value = p.speedUnit === 'rads' ? 'rads' : 'rpm';
   for (const k of NUM) $(k).value = p[k] ?? C.SAMPLE[k];
+  $('rpm').value = fromRpm(p.rpm ?? C.SAMPLE.rpm);
   for (const k of ['knife', 'roller', 'flat', 'spherical']) $('f-' + k).checked = p.follower === k;
   $('i-angle').checked = p.input === 'angle'; $('i-time').checked = p.input !== 'angle';
   $('d-cw').checked = p.dir === 'cw'; $('d-ccw').checked = p.dir !== 'cw';
@@ -890,6 +898,7 @@ function write(p) {
 const UN = osc => osc ? { s: '°', v: 'rad/s', a: 'rad/s²', j: 'rad/s³', ds: 180 / Math.PI } : { s: 'mm', v: 'mm/s', a: 'mm/s²', j: 'mm/s³', ds: 1 };
 function check() {
   const p = read(), e = C.validate(p), osc = p.motion === 'oscillating', angle = p.input === 'angle', hu = osc ? '°' : 'mm';
+  if (e.rpm && rads()) e.rpm = e.rpm.replace('100000 RPM', `${g(100000 * W, 0)} rad/s`);
   for (const k of NUM) { $('e-' + k).textContent = e[k] || ''; $(k).setAttribute('aria-invalid', !!e[k]); }
   const off = hiddenKeys(p);
   for (const k of NUM) $(k + 'Row').hidden = off.includes(k);
@@ -907,7 +916,8 @@ function check() {
     li.querySelector('.hgt').nextElementSibling.textContent = hu;
     if (isFinite(s.dur)) total += s.dur;
     if (!dw) { if (isFinite(s.h)) level += s.type === 'rise' ? s.h : -s.h; else okLevels = false; }
-    li.querySelector('.lvl').textContent = okLevels ? (dw ? `at ${g(level)} ${hu}` : `to ${g(level)} ${hu}`) : '';
+    const lv = g(level) + (osc ? '°' : ' mm');
+    li.querySelector('.lvl').textContent = okLevels ? (dw ? `at ${lv}` : `to ${lv}`) : '';
     for (const [k, sel] of [['dur', '.dur'], ['h', '.hgt'], ['law', '.lawsel']]) {
       $(`e-s${i}${k}`).textContent = e[`s${i}${k}`] || ''; li.querySelector(sel).setAttribute('aria-invalid', !!e[`s${i}${k}`]);
     }
@@ -921,7 +931,7 @@ function check() {
 }
 // a canonical form of the inputs that matter, to tell whether the drawing matches them
 const norm = p => {
-  const q = { ...p }; for (const k of hiddenKeys(p)) delete q[k];
+  const q = { ...p }; delete q.speedUnit; for (const k of hiddenKeys(p)) delete q[k];
   q.segs = p.segs.map(s => s.type === 'dwell' ? { type: s.type, dur: s.dur } : { type: s.type, dur: s.dur, h: s.h, law: s.law });
   return JSON.stringify(Object.keys(q).sort().map(k => [k, q[k]]));
 };
@@ -1234,11 +1244,17 @@ $('addSeg').addEventListener('click', () => {
 });
 for (const id of ['i-time', 'i-angle']) $(id).addEventListener('change', () => {
   // keep the same motion when switching: convert the durations when they are complete
-  const raw = readRaw(), rpm = numOf($('rpm')), toA = $('i-angle').checked, okDur = raw.every(s => isFinite(s.dur) && s.dur > 0);
+  const raw = readRaw(), rpm = toRpm(numOf($('rpm'))), toA = $('i-angle').checked, okDur = raw.every(s => isFinite(s.dur) && s.dur > 0);
   let q = null;
   if (toA && okDur) q = C.toAngle({ segs: raw });
   if (!toA && okDur && isFinite(rpm) && rpm > 0) q = C.toTime({ segs: raw, rpm });
-  if (q) { if (toA) $('rpm').value = q.rpm; writeSegs(q.segs); }
+  if (q) { if (toA) $('rpm').value = rads() ? +(q.rpm * W).toFixed(4) : q.rpm; writeSegs(q.segs); }
+  edited();
+});
+
+$('spdUnit').addEventListener('change', e => {
+  const v = numOf($('rpm'));
+  if (isFinite(v)) $('rpm').value = e.target.value === 'rads' ? +(v * W).toFixed(6) : +(v / W).toFixed(4);
   edited();
 });
 
