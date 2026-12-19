@@ -2,6 +2,21 @@
 
 Developer: Meshari Alkinaidri
 
+## 3.0 (December 2026)
+
+**Added**
+- Free list of motion segments (up to 24): any number of rises, falls and dwells, each with its own time, height and motion law
+- By time (default) or By angle with the cam speed in RPM; switching converts the values
+- Offset of a translating follower
+- Four contact shapes: knife-edge, roller, flat-faced and spherical-faced; flat faces also on an oscillating arm
+- Checks for flat faces: cusps, face width or face length
+- Name in the title: Time-Based Cam Profile Designer (Eng: Meshari Alkinaidri)
+
+**Fixed**
+- On a fall, the two one-sided values at a jump inside Constant Acceleration and Trapezoidal laws were drawn in swapped order
+
+Inputs saved by versions 1 to 2.1 still load. Their designs give the same coordinates as before.
+
 ## 2.1 (December 2026)
 
 **Added**

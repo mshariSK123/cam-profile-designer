@@ -5,7 +5,7 @@ Design cams based on motion timing requirements.
 **Developed by:** Meshari Alkinaidri  
 **Department:** Mechanical Engineering  
 **University:** King Abdulaziz University (KAU)  
-**Version:** 2.1  
+**Version:** 3.0  
 **Year:** 2026  
 
 ## What it does
@@ -30,10 +30,10 @@ The program uses standard cam theory. Time-based design is a practical way of wo
 
 ## Publish on Netlify
 
-Drop the ZIP file on your site's page in Netlify. Keep the file names: the manual button uses the PDF name. There is no build step and no server code.
+Drop the ZIP file on your site's page in Netlify, or upload the five files to a public GitHub repository and turn on GitHub Pages (Settings > Pages > Branch main). Keep the file names: the manual button uses the PDF name. There is no build step and no server code.
 
 ## Assumptions
 
-Constant angular velocity, one motion cycle per revolution, radial disc cam, translating in-line or oscillating follower and rigid-body kinematics. The program does not check stress, dynamic forces, fatigue or motor torque.
+Constant angular velocity, one motion cycle per revolution, radial disc cam, translating (in-line or offset) or oscillating follower with a knife-edge, roller, flat or spherical face, and rigid-body kinematics. The program does not check stress, dynamic forces, fatigue or motor torque.
 
 Typeface: Barlow, SIL Open Font License 1.1.

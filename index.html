@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Time-Based Cam Profile Designer</title>
-<meta name="claude:search" content="Time-based cam design calculator for a radial disc cam with a translating or oscillating follower. The user enters motion times in seconds and the cam dimensions, picks one of nine motion laws, and gets RPM, phase angles, the cam profile, displacement, velocity, acceleration and jerk diagrams, an animation, design checks and XYZ coordinates for SolidWorks. Blue input panel beside a white cam drawing. Also known as a cam profile generator or SVAJ diagram tool.">
-<meta name="description" content="Design a radial disc cam from its motion times. Enter rise, dwell and fall times in seconds to get cam speed, phase angles, cam profile, SVAJ diagrams, animation and XYZ coordinates for SolidWorks.">
+<title>Time-Based Cam Profile Designer (Eng: Meshari Alkinaidri)</title>
+<meta name="claude:search" content="Time-based cam design calculator for a radial disc cam. The user builds the motion from rise, fall and dwell segments given by time or by angle and cam speed, picks one of nine motion laws per segment, a translating (in-line or offset) or oscillating follower and a knife-edge, roller, flat-faced or spherical-faced contact, and gets RPM, phase angles, the cam profile, SVAJ diagrams, an animation, design checks and XYZ coordinates for SolidWorks. Blue input panel beside a white cam drawing.">
+<meta name="description" content="Design a radial disc cam from rise, fall and dwell segments given by time or angle. Get cam speed, phase angles, cam profile, SVAJ diagrams, animation and XYZ coordinates for SolidWorks, for knife-edge, roller, flat-faced and spherical followers.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c5 0 7 6 9 11a10.500 10.500 0 1 1-18 0C9 8 11 2 16 2z' fill='%231f4fd8'/%3E%3Ccircle cx='16' cy='19' r='4' fill='%23fff'/%3E%3C/svg%3E">
 <style>
@@ -49,7 +49,7 @@ main{padding:22px clamp(16px,2.4vw,36px) 36px;display:grid;gap:30px}
 
 /* inputs */
 .panel{background:var(--field);color:#fff;position:sticky;top:0;min-height:100vh;max-height:100vh;overflow-y:auto;padding:20px 22px 22px;scrollbar-width:thin;scrollbar-color:#ffffff80 transparent}
-.panel h1{font-size:30px;line-height:1.02}
+.panel h1{font-size:30px;line-height:1.02}.panel h1 .by{display:block;font:500 16px/1.3 "Barlow",system-ui,sans-serif;color:#d5defb;margin-top:6px;letter-spacing:0}
 .hint{font-size:14.5px;line-height:1.35;color:#d5defb;margin:6px 0 2px}
 .panel>p{color:#d5defb;margin:6px 0 14px;font-size:15px;line-height:1.35;text-wrap:pretty}
 fieldset{border:0;margin:0;padding:10px 0 8px;border-top:1px solid #ffffff40}
@@ -163,25 +163,49 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
 @media(max-width:660px){.app{grid-template-columns:minmax(0,1fr);background:none}.dock{position:static}.panel{position:static;min-height:0;max-height:none;padding:20px 16px 22px}.row{grid-template-columns:minmax(0,1fr) 136px}.bar h2{flex-basis:100%}.bar .btn{flex:1}#view{height:min(118vw,520px)}.play{grid-template-columns:minmax(0,1fr)}.tab td,.tab th{padding-inline:8px}.keys b{font-size:28px}.opts{grid-template-columns:minmax(0,1fr)}.foot .btn{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+.seg.four{grid-template-columns:1fr 1fr}.seg.four label:nth-child(-n+2){border-bottom:1px solid #ffffff60}
+.segs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;counter-reset:sg}
+.sg{background:#ffffff14;border:1px solid #ffffff38;border-radius:7px;padding:8px}
+.sg[data-kind=rise]{box-shadow:inset 4px 0 0 #9fb8ff}.sg[data-kind=fall]{box-shadow:inset 4px 0 0 #f2a6e3}.sg[data-kind=dwell]{box-shadow:inset 4px 0 0 #ffffff70}
+.sgt{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.sgt b{font:600 15px var(--head);min-width:1.2em;text-align:center}
+.sgt .lvl{font-size:13.5px;color:#d5defb;white-space:nowrap;font-variant-numeric:tabular-nums}
+.panel .sgt select{height:36px;min-height:36px;padding:2px 8px;font-size:15px}
+.del{width:36px;height:36px;border:1.5px solid #ffffff90;border-radius:5px;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.del:hover{background:#ffffff1f}.del:disabled{opacity:.35;cursor:default}
+.del svg,.add svg{width:14px;height:14px}
+.sgv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.sgv label{display:block;font-size:13px;color:#d5defb;margin-bottom:3px}
+.panel .sg .lawsel{margin-top:8px;height:38px;min-height:38px;font-size:15px}
+.sg .err{padding-top:6px}
+.segsum{font-size:14px;color:#d5defb;margin:8px 0 0;font-variant-numeric:tabular-nums}.segsum:empty{display:none}
+.add{margin-top:8px;width:100%;min-height:40px;border:1.5px dashed #ffffffb0;border-radius:6px;background:transparent;color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.add:hover{background:#ffffff14}.add:disabled{opacity:.45;cursor:default}
+
 </style>
 </head>
 <body>
 <div class="app">
 <form class="panel" id="form" novalidate aria-label="Cam inputs">
-  <h1>Time-Based Cam Profile Designer</h1>
+  <h1>Time-Based Cam Profile Designer <span class="by">(Eng: Meshari Alkinaidri)</span></h1>
   <p>Design cams based on motion timing requirements.</p>
   <fieldset>
-    <legend>Motion times</legend>
-    <p class="hint">Start here. Speed and angles are calculated from these times.</p>
-    <div class="row"><label for="tRise">Rise time</label><div class="num"><input id="tRise" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-tRise"><span>s</span></div><p class="err" id="e-tRise"></p></div>
-    <div class="row"><label for="tHigh">High dwell time</label><div class="num"><input id="tHigh" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-tHigh"><span>s</span></div><p class="err" id="e-tHigh"></p></div>
-    <div class="row"><label for="tFall">Fall time</label><div class="num"><input id="tFall" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-tFall"><span>s</span></div><p class="err" id="e-tFall"></p></div>
-    <div class="row"><label for="tLow">Low dwell time</label><div class="num"><input id="tLow" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-tLow"><span>s</span></div><p class="err" id="e-tLow"></p></div>
+    <legend>Motion segments</legend>
+    <div class="seg" role="radiogroup" aria-label="Enter segments by">
+      <label><input type="radio" name="input" id="i-time" value="time">By time</label>
+      <label><input type="radio" name="input" id="i-angle" value="angle">By angle</label>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <div class="row" id="rpmRow"><label for="rpm">Cam speed</label><div class="num"><input id="rpm" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-rpm"><span>RPM</span></div><p class="err" id="e-rpm"></p></div>
+    <ol class="segs" id="segs" aria-label="Motion segments"></ol>
+    <p class="segsum" id="segsum" aria-live="polite"></p>
+    <p class="err" id="e-segs"></p>
+    <button class="add" type="button" id="addSeg"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2"/></svg>Add segment</button>
   </fieldset>
   <fieldset>
     <legend>Dimensions</legend>
-    <div class="row"><label for="shaft">Shaft diameter</label><div class="num"><input id="shaft" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-shaft"><span>mm</span></div><p class="err" id="e-shaft"></p></div>
-    <div class="row"><label for="base">Base circle diameter</label><div class="num"><input id="base" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-base"><span>mm</span></div><p class="err" id="e-base"></p></div>
+    <div class="row" id="shaftRow"><label for="shaft">Shaft diameter</label><div class="num"><input id="shaft" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-shaft"><span>mm</span></div><p class="err" id="e-shaft"></p></div>
+    <div class="row" id="baseRow"><label for="base">Base circle diameter</label><div class="num"><input id="base" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-base"><span>mm</span></div><p class="err" id="e-base"></p></div>
   </fieldset>
   <fieldset>
     <legend>Follower</legend>
@@ -189,20 +213,19 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
       <label><input type="radio" name="motion" id="m-tr" value="translating">Translating</label>
       <label><input type="radio" name="motion" id="m-osc" value="oscillating">Oscillating</label>
     </div>
-    <p class="hint" id="oscHint">An arm swings about a fixed pivot. The cam turns it through the swing angle.</p>
-    <div class="seg" role="radiogroup" aria-label="Follower contact" style="margin-top:8px">
+    <p class="hint" id="oscHint">An arm swings about a fixed pivot. Segment heights become arm angles in degrees.</p>
+    <div class="seg four" role="radiogroup" aria-label="Follower contact" style="margin-top:8px">
       <label><input type="radio" name="follower" id="f-knife" value="knife">Knife-edge</label>
       <label><input type="radio" name="follower" id="f-roller" value="roller">Roller</label>
+      <label><input type="radio" name="follower" id="f-flat" value="flat">Flat-faced</label>
+      <label><input type="radio" name="follower" id="f-spherical" value="spherical">Spherical</label>
     </div>
-    <div class="row" id="liftRow"><label for="lift">Follower lift</label><div class="num"><input id="lift" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-lift"><span>mm</span></div><p class="err" id="e-lift"></p></div>
-    <div class="row" id="swingRow"><label for="swing">Follower swing</label><div class="num"><input id="swing" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-swing"><span>°</span></div><p class="err" id="e-swing"></p></div>
     <div class="row" id="rollerRow"><label for="roller">Roller diameter</label><div class="num"><input id="roller" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-roller"><span>mm</span></div><p class="err" id="e-roller"></p></div>
+    <div class="row" id="faceRow"><label for="face">Face radius</label><div class="num"><input id="face" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-face"><span>mm</span></div><p class="err" id="e-face"></p></div>
+    <div class="row" id="offsetRow"><label for="offset">Offset</label><div class="num"><input id="offset" type="number" step="any" inputmode="decimal" aria-describedby="e-offset"><span>mm</span></div><p class="err" id="e-offset"></p></div>
+    <p class="hint" id="offHint">Distance of the follower axis from the cam centre. Positive is to the right.</p>
     <div class="row" id="armRow"><label for="arm">Arm length</label><div class="num"><input id="arm" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-arm"><span>mm</span></div><p class="err" id="e-arm"></p></div>
     <div class="row" id="pivotRow"><label for="pivot">Pivot distance</label><div class="num"><input id="pivot" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-pivot"><span>mm</span></div><p class="err" id="e-pivot"></p></div>
-  </fieldset>
-  <fieldset>
-    <legend><label for="law">Motion type</label></legend>
-    <select id="law" style="margin-top:6px"><option value="cv">Constant Velocity</option><option value="ca">Constant Acceleration</option><option value="shm">Simple Harmonic</option><option value="cycloidal">Cycloidal</option><option value="trap">Trapezoidal</option><option value="modtrap">Modified Trapezoidal</option><option value="poly345">3-4-5 Polynomial</option><option value="poly4567">4-5-6-7 Polynomial</option><option value="modsine">Modified Sine</option></select>
   </fieldset>
   <fieldset>
     <legend>Cam rotation</legend>
@@ -218,8 +241,8 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
 <main id="main">
   <ol class="flow" aria-label="Design workflow"><li>Motion time requirements</li><li>Engineering calculations</li><li>Cam profile</li><li>Manufacturing coordinates</li></ol>
   <dl class="keys">
-    <div><dt>Cycle time</dt><dd><b id="k-T"></b><span>Sum of the four motion times</span></dd></div>
-    <div><dt>Cam speed</dt><dd><b id="k-rpm"></b><span>Calculated, not an input</span></dd></div>
+    <div><dt>Cycle time</dt><dd><b id="k-T"></b><span id="k-T2"></span></dd></div>
+    <div><dt>Cam speed</dt><dd><b id="k-rpm"></b><span id="k-rpm2"></span></dd></div>
     <div><dt>Angular velocity</dt><dd><b id="k-w"></b><span id="k-w2"></span></dd></div>
     <div><dt>Maximum pressure angle</dt><dd><b id="k-phi"></b><span id="k-phi2"></span></dd></div>
     <div><dt id="k-rho0">Minimum pitch curve radius</dt><dd><b id="k-rho"></b><span id="k-rho2"></span></dd></div>
@@ -246,7 +269,7 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
       </dl>
     </div>
     <div class="side">
-      <section><h2>Phase angles from time</h2><table><thead><tr><th scope="col">Phase</th><th scope="col">Time</th><th scope="col">Angle</th><th scope="col">From – to</th></tr></thead><tbody id="phases"></tbody></table></section>
+      <section><h2 id="phHead">Phase angles from time</h2><table><thead><tr><th scope="col">Phase</th><th scope="col">Time</th><th scope="col">Angle</th><th scope="col">From – to</th></tr></thead><tbody id="phases"></tbody></table></section>
       <section><h2>Design checks</h2><ul class="checks" id="checks"></ul></section>
     </div>
   </section>
@@ -284,13 +307,13 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
   </section>
 
   <section class="why">
-    <div><h2>Time first, angles second</h2><p>In many machines the operating times are known long before the cam angles. This tool starts from those times. It applies standard cam equations, so only the order of work changes.</p></div>
-    <dl><div><dt>Angle-based workflow</dt><dd>Angular intervals and rotational speed give the motion timing and cam geometry.</dd></div><div><dt>Time-based workflow, used here</dt><dd>Motion durations and dimensions give the rotational speed, angular intervals and cam geometry.</dd></div></dl>
+    <div><h2>Time first, angles second</h2><p>In many machines the operating times are known long before the cam angles. This tool starts from those times by default, and also accepts angles with a cam speed. It applies standard cam equations, so only the order of work changes.</p></div>
+    <dl><div><dt>Angle-based workflow (By angle)</dt><dd>Angular intervals and rotational speed give the motion timing and cam geometry.</dd></div><div><dt>Time-based workflow (By time, the default)</dt><dd>Motion durations and dimensions give the rotational speed, angular intervals and cam geometry.</dd></div></dl>
   </section>
 
-  <footer><p>Assumes constant angular velocity, one motion cycle per cam revolution, a radial disc cam and a rigid follower that stays in contact: translating in-line, or oscillating on an arm. Cam angle 0° is the start of rise, with the roller centre or knife edge on the +Y axis. Directions are seen from the +Z side. The tool does not check stress, dynamic forces, fatigue or motor torque.</p>
+  <footer><p>Assumes constant angular velocity, one motion cycle per cam revolution, a radial disc cam and a rigid follower that stays in contact: translating (in-line or offset) or oscillating on an arm, with a knife-edge, roller, flat or spherical face. Cam angle 0° is the start of the first segment. Directions are seen from the +Z side. The tool does not check stress, dynamic forces, fatigue or motor torque.</p>
     <a class="btn" id="manual" href="Time-Based_Cam_Profile_Designer_User_Manual.pdf" download hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v7h3l-4 4-4-4h3zM2 13h12v2H2z"/></svg>Download user manual (PDF)</a>
-    <p class="dev">Developed by Meshari Alkinaidri | Mechanical Engineering, KAU | 2026 | V2.1</p></footer>
+    <p class="dev">Developed by Meshari Alkinaidri | Mechanical Engineering, KAU | 2026 | V3.0</p></footer>
 </main>
 </div>
 
@@ -309,12 +332,15 @@ pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:6px;font:14p
 </dialog>
 <script>
 /* Cam design core: pure functions, no DOM.
-   Conventions: lengths in mm, time in s, cam angle theta in degrees measured from the start of rise.
-   Time-based method: the four motion durations are inputs; cycle time, speed and phase angles are results.
+   Conventions: lengths in mm, time in s, cam angle theta in degrees measured from the start of the first segment.
+   The motion is a list of segments (rise, fall, dwell). Each is given by its time (time mode: cycle time, speed and
+   angles are results) or by its angle together with the cam speed in RPM (angle mode).
    The cam turns at constant speed, seen from +Z: 'ccw' (default) or 'cw'. A clockwise cam is the mirror image
    of the counterclockwise one about the Y axis.
-   Follower motion: 'translating' (slides along +Y through the cam centre, s in mm) or 'oscillating'
-   (an arm turns about a fixed pivot, s is the arm angle in rad). At cam angle 0 the trace point is on +Y.
+   Follower motion: 'translating' (slides parallel to +Y, at an offset from the cam centre, s in mm) or 'oscillating'
+   (an arm turns about a fixed pivot, s is the arm angle in rad).
+   Contact: 'knife', 'roller', 'spherical' (a curved face of radius Rf: same geometry as a roller of that radius,
+   but sliding) or 'flat' (a flat face at right angles to the motion; the cam is the envelope of the face lines).
    s1, s2, s3 = first, second and third derivatives of s with respect to theta (per rad). */
 const CamCore = (() => {
   const RAD = Math.PI / 180, PI = Math.PI;
@@ -362,117 +388,231 @@ const CamCore = (() => {
       (u, k) => k === 0 ? P4 * Math.cos(P4 * u) : k < 7 ? -P4 / 3 * Math.sin(P4 / 3 * (u - 1 / 8)) : P4 * Math.cos(P4 * (1 - u))) }
   };
 
-  const SAMPLE = { shaft: 20, base: 70, lift: 20, tRise: 0.4, tHigh: 0.2, tFall: 0.3, tLow: 0.3, follower: 'roller', roller: 16, law: 'cycloidal', dir: 'ccw', motion: 'translating', swing: 20, arm: 60, pivot: 75 };
-  const LIMITS = { pressure: 30, hubRatio: 1.5, rollerRatio: 2, sharp: 2, maxGamma: 175 };
+
+  const SAMPLE = {
+    shaft: 20, base: 70, input: 'time', rpm: 50,
+    segs: [{ type: 'rise', dur: 0.4, h: 20, law: 'cycloidal' }, { type: 'dwell', dur: 0.2 }, { type: 'fall', dur: 0.3, h: 20, law: 'cycloidal' }, { type: 'dwell', dur: 0.3 }],
+    motion: 'translating', follower: 'roller', roller: 16, face: 10, offset: 0, arm: 60, pivot: 75, dir: 'ccw'
+  };
+  const LIMITS = { pressure: 30, hubRatio: 1.5, rollerRatio: 2, sharp: 2, maxGamma: 175, maxSegs: 24 };
+  const FOLLOWERS = ['knife', 'roller', 'flat', 'spherical'];
   const fmt = v => String(+(+v).toFixed(4));
+  const num = v => typeof v === 'number' && isFinite(v);
+
+  // Version 2 inputs (four fixed phases) become a segment list; zero dwells are dropped.
+  function normalize(p) {
+    if (Array.isArray(p.segs)) return p;
+    const h = p.motion === 'oscillating' ? p.swing : p.lift, law = p.law;
+    const segs = [{ type: 'rise', dur: p.tRise, h, law }, { type: 'dwell', dur: p.tHigh }, { type: 'fall', dur: p.tFall, h, law }, { type: 'dwell', dur: p.tLow }]
+      .filter(s => s.type !== 'dwell' || !(s.dur === 0));
+    const q = { ...SAMPLE, ...p, segs, input: 'time' };
+    for (const k of ['tRise', 'tHigh', 'tFall', 'tLow', 'lift', 'swing', 'law']) delete q[k];
+    return q;
+  }
+  const tipRadius = p => p.follower === 'roller' ? p.roller / 2 : p.follower === 'spherical' ? p.face : 0;
+  const maxLevel = p => { let l = 0, m = 0; for (const s of p.segs) { if (s.type === 'rise') l += s.h; if (s.type === 'fall') l -= s.h; m = Math.max(m, l); } return m; };
+
+  // Switch the way segment durations are entered; the motion itself does not change.
+  function toAngle(p) {
+    const T = p.segs.reduce((a, s) => a + s.dur, 0);
+    const segs = p.segs.map(s => ({ ...s, dur: +(360 * s.dur / T).toFixed(6) }));
+    const rest = segs.slice(0, -1).reduce((a, s) => a + s.dur, 0);
+    if (segs.length) segs[segs.length - 1].dur = +(360 - rest).toFixed(6);   // the last angle takes up the rounding
+    return { ...p, input: 'angle', rpm: +(60 / T).toFixed(6), segs };
+  }
+  function toTime(p) {
+    const T = 60 / p.rpm;
+    return { ...p, input: 'time', segs: p.segs.map(s => ({ ...s, dur: +(s.dur / 360 * T).toFixed(6) })) };
+  }
 
   // Oscillating arm layout: pivot P placed so that the trace point starts on +Y at the prime circle.
   function arm(p) {
-    const Rp = p.base / 2 + (p.follower === 'roller' ? p.roller / 2 : 0), d = p.pivot, l = p.arm;
+    const Rp = p.base / 2 + tipRadius(p), d = p.pivot, l = p.arm;
     const py = (d * d - l * l + Rp * Rp) / (2 * Rp), px = Math.sqrt(Math.max(0, d * d - py * py));
     const psi0 = Math.atan2(Rp - py, -px), g = -px * Math.sin(psi0) + py * Math.cos(psi0);
     const gamma0 = Math.acos(Math.max(-1, Math.min(1, (d * d + l * l - Rp * Rp) / (2 * d * l)))) / RAD;
     return { Rp, d, l, px, py, psi0, sigma: g < 0 ? -1 : 1, gamma0 };
   }
+  // Oscillating flat face: the face line passes through the pivot and touches the base circle at +Y at the start.
+  function flatArm(p) {
+    const Rb = p.base / 2, d = p.pivot;
+    return { Rp: Rb, d, l: 0, px: Math.sqrt(Math.max(0, d * d - Rb * Rb)), py: Rb, psi0: PI, sigma: -1, gamma0: 0, flat: true };
+  }
 
-  function validate(p) {
-    const e = {}, num = v => typeof v === 'number' && isFinite(v), osc = p.motion === 'oscillating';
-    const positive = (k, name, max, unit) => {
+  function validate(p0) {
+    const p = normalize(p0), e = {}, osc = p.motion === 'oscillating', fl = p.follower, angle = p.input === 'angle', unit = osc ? '°' : 'mm';
+    const positive = (k, name, max, u) => {
       if (!num(p[k])) e[k] = `Enter a number for the ${name}.`;
       else if (p[k] <= 0) e[k] = `The ${name} must be greater than 0.`;
-      else if (p[k] > max) e[k] = `The ${name} must be ${max}${unit === '°' ? '' : ' '}${unit} or less.`;
-    };
-    const dwell = (k, name) => {
-      if (!num(p[k])) e[k] = `Enter a number for the ${name}. Use 0 for no dwell.`;
-      else if (p[k] < 0) e[k] = `The ${name} cannot be negative.`;
-      else if (p[k] > 3600) e[k] = `The ${name} must be 3600 s or less.`;
+      else if (p[k] > max) e[k] = `The ${name} must be ${max}${u === '°' ? '' : ' '}${u} or less.`;
     };
     positive('shaft', 'shaft diameter', 1000, 'mm');
     positive('base', 'base circle diameter', 2000, 'mm');
-    if (osc) { positive('swing', 'follower swing', 90, '°'); positive('arm', 'arm length', 4000, 'mm'); positive('pivot', 'pivot distance', 4000, 'mm'); }
-    else positive('lift', 'follower lift', 1000, 'mm');
-    positive('tRise', 'rise time', 3600, 's');
-    dwell('tHigh', 'high dwell time');
-    positive('tFall', 'fall time', 3600, 's');
-    dwell('tLow', 'low dwell time');
     if (!e.shaft && !e.base && p.base <= p.shaft) e.base = `The base circle must be larger than the ${fmt(p.shaft)} mm shaft.`;
-    if (!e.tRise && !e.tFall && !e.tHigh && !e.tLow) {
-      const T = p.tRise + p.tHigh + p.tFall + p.tLow;
-      for (const [k, name] of [['tRise', 'rise'], ['tFall', 'fall']])
-        if (360 * p[k] / T < 5) e[k] = `The ${name} covers less than 5° of cam rotation. Increase this time.`;
-    }
-    if (p.follower === 'roller') {
+    if (!FOLLOWERS.includes(fl)) e.follower = 'Choose a follower contact.';
+    if (fl === 'roller') {
       positive('roller', 'roller diameter', 1000, 'mm');
       if (!e.roller && !e.base && p.roller >= p.base) e.roller = `The roller must be smaller than the ${fmt(p.base)} mm base circle.`;
     }
-    if (osc && !e.base && !e.roller && !e.arm && !e.pivot) {
-      const a = arm(p), lo = Math.abs(a.l - a.Rp), hi = a.l + a.Rp;
-      if (a.d <= lo * 1.001 || a.d >= hi * 0.999) e.pivot = `With this arm, the pivot distance must be between ${fmt(Math.ceil(lo * 1.001 * 10) / 10)} and ${fmt(Math.floor(hi * 0.999 * 10) / 10)} mm.`;
-      else if (!e.swing && a.gamma0 + p.swing > LIMITS.maxGamma) e.swing = `The swing must be ${fmt(Math.floor(LIMITS.maxGamma - a.gamma0))}° or less for this arm and pivot.`;
+    if (fl === 'spherical') positive('face', 'face radius', 1000, 'mm');
+    if (angle) positive('rpm', 'cam speed', 100000, 'RPM');
+
+    // segments
+    const S = p.segs; let ok = Array.isArray(S) && S.length > 0, level = 0, top = 0, total = 0, rises = 0;
+    if (!ok) e.segs = 'Add at least one segment.';
+    else if (S.length > LIMITS.maxSegs) { e.segs = `Use ${LIMITS.maxSegs} segments or fewer.`; ok = false; }
+    if (ok) S.forEach((s, i) => {
+      const k = 's' + i, what = angle ? 'angle' : 'time';
+      if (!['rise', 'fall', 'dwell'].includes(s.type)) { e[k + 'type'] = 'Choose rise, fall or dwell.'; ok = false; return; }
+      if (!num(s.dur)) e[k + 'dur'] = `Enter the ${what}.`;
+      else if (s.dur <= 0) e[k + 'dur'] = `The ${what} must be greater than 0.`;
+      else if (!angle && s.dur > 3600) e[k + 'dur'] = 'The time must be 3600 s or less.';
+      else if (angle && s.dur > 360) e[k + 'dur'] = 'The angle must be 360° or less.';
+      if (e[k + 'dur']) ok = false; else total += s.dur;
+      if (s.type === 'dwell') return;
+      const name = s.type === 'rise' ? 'rise' : 'fall';
+      if (!num(s.h)) e[k + 'h'] = `Enter the ${name} ${osc ? 'angle' : 'height'}.`;
+      else if (s.h <= 0) e[k + 'h'] = `The ${name} must be greater than 0.`;
+      else if (s.h > (osc ? 90 : 1000)) e[k + 'h'] = `The ${name} must be ${osc ? '90°' : '1000 mm'} or less.`;
+      if (!LAWS[s.law]) e[k + 'law'] = 'Choose a motion type.';
+      else if (fl === 'flat' && s.law === 'cv') e[k + 'law'] = 'A flat face cannot follow Constant Velocity: the contact point would jump across the face. Choose another motion type.';
+      if (e[k + 'h']) { ok = false; return; }
+      if (s.type === 'rise') { level += s.h; rises += s.h; } else level -= s.h;
+      top = Math.max(top, level);
+      if (level < -1e-9 * Math.max(1, top)) { e[k + 'h'] = `This fall goes ${fmt(-level)} ${unit} below the starting position.`; ok = false; level = 0; }
+    });
+    if (ok) {
+      if (!S.some(s => s.type === 'rise')) e.segs = 'Add at least one rise.';
+      else if (Math.abs(level) > 1e-6 * Math.max(1, top)) e.segs = `The follower ends ${fmt(level)} ${unit} above its start. The falls must add up to the rises (${fmt(rises)} ${unit}).`;
+      else if (osc && top > 90) e.segs = `The arm reaches ${fmt(top)}° above its start. Keep it at 90° or less.`;
+      else if (angle && Math.abs(total - 360) > 1e-3) e.segs = `The angles add up to ${fmt(total)}°. They must add up to 360°.`;
+      else S.forEach((s, i) => {
+        if (s.type === 'dwell') return;
+        const beta = angle ? s.dur : 360 * s.dur / total;
+        if (beta < 5 - 1e-9) e['s' + i + 'dur'] = `This ${s.type} covers ${fmt(beta)}° of cam rotation, less than 5°. ${angle ? 'Use a larger angle.' : 'Increase this time.'}`;
+      });
     }
-    if (!LAWS[p.law]) e.law = 'Choose a motion type.';
-    if (p.follower !== 'roller' && p.follower !== 'knife') e.follower = 'Choose a follower type.';
+
+    // follower position
+    if (!osc) {
+      if (!num(p.offset)) e.offset = 'Enter a number for the offset. Use 0 for an in-line follower.';
+      else if (Math.abs(p.offset) > 1000) e.offset = 'The offset must be between −1000 and 1000 mm.';
+      else if (fl !== 'flat' && !e.base && !e.roller && !e.face) {
+        const Rp = p.base / 2 + tipRadius(p);
+        if (Math.abs(p.offset) >= 0.95 * Rp) e.offset = `The offset must be smaller than ${fmt(Math.floor(0.95 * Rp * 10) / 10)} mm for this base circle${fl === 'knife' ? '' : ' and ' + (fl === 'roller' ? 'roller' : 'face')}.`;
+      }
+    } else {
+      if (fl !== 'flat') positive('arm', 'arm length', 4000, 'mm');
+      positive('pivot', 'pivot distance', 4000, 'mm');
+      if (fl === 'flat') {
+        if (!e.base && !e.pivot && p.pivot <= 1.02 * p.base / 2) e.pivot = `The pivot must be more than ${fmt(Math.ceil(1.02 * p.base / 2 * 10) / 10)} mm from the cam centre, outside the base circle.`;
+      } else if (!e.base && !e.roller && !e.face && !e.arm && !e.pivot) {
+        const a = arm(p), lo = Math.abs(a.l - a.Rp), hi = a.l + a.Rp;
+        if (a.d <= lo * 1.001 || a.d >= hi * 0.999) e.pivot = `With this arm, the pivot distance must be between ${fmt(Math.ceil(lo * 1.001 * 10) / 10)} and ${fmt(Math.floor(hi * 0.999 * 10) / 10)} mm.`;
+        else if (ok && !e.segs && a.gamma0 + top > LIMITS.maxGamma) e.segs = `The arm swings ${fmt(top)}°, but this arm and pivot allow ${fmt(Math.floor(LIMITS.maxGamma - a.gamma0))}° at most.`;
+      }
+    }
     if (p.motion !== undefined && p.motion !== 'translating' && p.motion !== 'oscillating') e.motion = 'Choose a follower motion.';
     if (p.dir !== 'ccw' && p.dir !== 'cw') e.dir = 'Choose a rotation direction.';
     return e;
   }
 
-  // Motion + geometry model for one parameter set
-  function model(p) {
-    const T = p.tRise + p.tHigh + p.tFall + p.tLow, omega = 2 * PI / T, osc = p.motion === 'oscillating';
-    const L = osc ? p.swing * RAD : p.lift, Law = LAWS[p.law], law = Law.f;
-    const dir = p.dir === 'cw' ? -1 : 1;
-    const Rb = p.base / 2, Rr = p.follower === 'roller' ? p.roller / 2 : 0, Rp = Rb + Rr, A = osc ? arm(p) : null;
-    let start = 0;
-    const phases = [['rise', 'Rise', p.tRise], ['high', 'High dwell', p.tHigh], ['fall', 'Fall', p.tFall], ['low', 'Low dwell', p.tLow]]
-      .map(([key, name, t]) => { const beta = 360 * t / T, ph = { key, name, t, beta, start, end: start + beta }; start += beta; return ph; });
-    phases[3].end = 360;
+  // Motion + geometry model for one parameter set. Geometry is worked out for a counterclockwise cam; a clockwise
+  // cam is its mirror image, so x values are multiplied by dir on the way out.
+  function model(p0) {
+    const p = normalize(p0), osc = p.motion === 'oscillating', fl = p.follower, flat = fl === 'flat', angle = p.input === 'angle';
+    const total = p.segs.reduce((a, s) => a + s.dur, 0), T = angle ? 60 / p.rpm : total, omega = 2 * PI / T;
+    const dir = p.dir === 'cw' ? -1 : 1, k1 = osc ? RAD : 1;
+    const Rb = p.base / 2, Rr = flat ? 0 : tipRadius(p), Rp = Rb + Rr;
+    const A = osc ? (flat ? flatArm(p) : arm(p)) : null;
+    const off = osc ? 0 : p.offset || 0, ein = dir * off, y0 = Math.sqrt(Math.max(0, Rp * Rp - ein * ein));
+
+    // phases
+    let start = 0, level = 0;
+    const phases = p.segs.map((s, i) => {
+      const beta = angle ? s.dur : 360 * s.dur / total, from = level;
+      if (s.type === 'rise') level += s.h; else if (s.type === 'fall') level -= s.h;
+      const ph = { index: i, type: s.type, beta, start, end: start + beta, t: beta / 360 * T, from: from * k1, to: level * k1, law: s.type === 'dwell' ? null : LAWS[s.law], lawKey: s.law, h: s.h };
+      start += beta;
+      return ph;
+    });
+    phases[phases.length - 1].end = 360;
+    const top = Math.max(...phases.map(q => q.to)), L = top;
+    for (const ph of phases) ph.kind = ph.type !== 'dwell' ? ph.type : ph.from < 1e-9 * Math.max(1, top) ? 'low' : 'high';
+    // names: dwells are low (at the start level), high (at the top) or intermediate; each group is numbered if repeated
+    for (const ph of phases) ph.cat = ph.kind === 'high' && Math.abs(ph.from - top) > 1e-9 * Math.max(1, top) ? 'mid' : ph.kind;
+    const label = { rise: 'Rise', fall: 'Fall', high: 'High dwell', low: 'Low dwell', mid: 'Dwell' };
+    for (const ph of phases) {
+      const same = phases.filter(q => q.cat === ph.cat), n = same.length > 1 ? same.indexOf(ph) + 1 : '';
+      ph.name = label[ph.cat] + (n ? ' ' + n : '');
+      ph.short = (ph.kind === 'rise' ? 'R' : ph.kind === 'fall' ? 'F' : 'D') + n;
+    }
 
     // Follower motion inside phase ph at local fraction u. side picks the one-sided value at a jump; at the
     // ends of a phase the value inside that phase is used.
     function motion(ph, u, side) {
-      if (ph.key === 'high') return [L, 0, 0, 0];
-      if (ph.key === 'low') return [0, 0, 0, 0];
-      const b = ph.beta * RAD, fall = ph.key === 'fall', [S, S1, S2, S3] = law(u, fall ? -side : side), g = fall ? -1 : 1;
-      return [fall ? L * (1 - S) : L * S, g * L * S1 / b, g * L * S2 / (b * b), g * L * S3 / (b * b * b)];
+      if (ph.type === 'dwell') return [ph.from, 0, 0, 0];
+      const b = ph.beta * RAD, dh = ph.to - ph.from, [S, S1, S2, S3] = ph.law.f(u, side);
+      return [ph.from + dh * S, dh * S1 / b, dh * S2 / (b * b), dh * S3 / (b * b * b)];
     }
-    // The fall runs the rise law backwards in u, so a left-hand value in time is a right-hand value of the law.
 
     function state(ph, u, side = u >= 1 ? -1 : 1) {
-      const theta = ph.start + u * ph.beta, t = theta * RAD, [s, s1, s2, s3] = motion(ph, ph.key === 'fall' ? u : u, side);
+      const theta = ph.start + u * ph.beta, t = theta * RAD, [s, s1, s2, s3] = motion(ph, u, side);
+      const cs = Math.cos(t), sn = Math.sin(t), rot = (x, y) => [x * cs + y * sn, -x * sn + y * cs];
+      const base = { theta, time: theta / 360 * T, phase: ph.kind, pi: ph.index, s, s1, s2, s3, v: s1 * omega, a: s2 * omega ** 2, j: s3 * omega ** 3 };
+      if (flat) {
+        // Face line with unit normal m (pointing away from the cam) and support value h = m.Q for a point Q on it.
+        // Cam frame: n = Rot(-theta) m turns at k = d(angle of n)/d(theta). Envelope (contact) W = h m + (h'/k) J m.
+        let m, h, h1, h2, k, k1r, psi = 0, dvec = null;
+        if (osc) {
+          psi = A.psi0 + A.sigma * s;
+          const c = Math.cos(psi), si = Math.sin(psi), dP = c * A.px + si * A.py;   // d = (c, si) along the face
+          const p1 = A.sigma * s1, p2 = A.sigma * s2;
+          m = [si, -c];                                   // m = -J d, so h = m.P below
+          h = -(c * A.py - si * A.px);
+          const dh = dP;                                  // dh/dpsi
+          h1 = dh * p1; h2 = dh * p2 - h * p1 * p1; k = p1 - 1; k1r = p2;
+          dvec = [c, si];
+        } else { m = [0, 1]; h = Rb + s; h1 = s1; h2 = s2; k = -1; k1r = 0; }
+        const Jm = [-m[1], m[0]], W = [h * m[0] + h1 / k * Jm[0], h * m[1] + h1 / k * Jm[1]];
+        const q = rot(W[0], W[1]), rho = h + (h2 * k - h1 * k1r) / (k * k * k);
+        const along = osc ? (W[0] - A.px) * dvec[0] + (W[1] - A.py) * dvec[1] : W[0] - ein;
+        return { ...base, R: Rb + s, cx: dir * W[0], cy: W[1], kx: dir * W[0], ky: W[1], psi: dir > 0 ? psi : PI - psi,
+          nwx: dir * m[0], nwy: m[1], fx: dir * (osc ? A.px : ein), fy: osc ? A.py : Rb + s, dx: osc ? dir * dvec[0] : 0, dy: osc ? dvec[1] : 0,
+          along: osc ? along : dir * along, k, px: dir * q[0], py: q[1], x: dir * q[0], y: q[1], phi: 0, rho };
+      }
       // trace point C in the fixed frame, its derivatives in theta, and the direction e in which it moves as s grows
       let C, C1, C2, e, psi = 0;
       if (osc) {
         psi = A.psi0 + A.sigma * s;
-        const c = Math.cos(psi), sn = Math.sin(psi);
-        C = [A.px + A.l * c, A.py + A.l * sn];
-        C1 = [-A.sigma * s1 * A.l * sn, A.sigma * s1 * A.l * c];
-        C2 = [A.l * (-A.sigma * s2 * sn - s1 * s1 * c), A.l * (A.sigma * s2 * c - s1 * s1 * sn)];
-        e = [-A.sigma * sn, A.sigma * c];
-      } else { C = [0, Rp + s]; C1 = [0, s1]; C2 = [0, s2]; e = [0, 1]; }
+        const c = Math.cos(psi), si = Math.sin(psi);
+        C = [A.px + A.l * c, A.py + A.l * si];
+        C1 = [-A.sigma * s1 * A.l * si, A.sigma * s1 * A.l * c];
+        C2 = [A.l * (-A.sigma * s2 * si - s1 * s1 * c), A.l * (A.sigma * s2 * c - s1 * s1 * si)];
+        e = [-A.sigma * si, A.sigma * c];
+      } else { C = [ein, y0 + s]; C1 = [0, s1]; C2 = [0, s2]; e = [0, 1]; }
       // same point in the cam frame: q = Rot(-theta) C, with its first and second derivatives
-      const cs = Math.cos(t), sn = Math.sin(t), rot = (x, y) => [x * cs + y * sn, -x * sn + y * cs];
       const q = rot(C[0], C[1]), q1 = rot(C1[0] + C[1], C1[1] - C[0]), q2 = rot(C2[0] + 2 * C1[1] - C[0], C2[1] - 2 * C1[0] - C[1]);
       const M = Math.hypot(q1[0], q1[1]), nx = -q1[1] / M, ny = q1[0] / M;           // outward unit normal, cam frame
       const wx = nx * cs - ny * sn, wy = nx * sn + ny * cs;                             // same normal, fixed frame
       const cr = q1[0] * q2[1] - q1[1] * q2[0];
-      return { theta, time: theta / 360 * T, phase: ph.key, s, s1, s2, s3, v: s1 * omega, a: s2 * omega ** 2, j: s3 * omega ** 3,
-        R: C[1], cx: dir * C[0], cy: C[1], psi: dir > 0 ? psi : PI - psi, nwx: dir * wx, nwy: wy,
-        px: dir * q[0], py: q[1], x: dir * (q[0] - Rr * nx), y: q[1] - Rr * ny,
+      return { ...base, R: C[1], cx: dir * C[0], cy: C[1], kx: dir * (C[0] - Rr * wx), ky: C[1] - Rr * wy, psi: dir > 0 ? psi : PI - psi,
+        nwx: dir * wx, nwy: wy, px: dir * q[0], py: q[1], x: dir * (q[0] - Rr * nx), y: q[1] - Rr * ny,
         phi: Math.atan2(e[0] * wy - e[1] * wx, e[0] * wx + e[1] * wy) / RAD, rho: Math.abs(cr) < 1e-12 ? Infinity : -(M ** 3) / cr };
     }
 
+    const live = phases.filter(q => q.beta > 0);
     function phaseAt(theta) {
-      if (theta === 360) return [phases.filter(q => q.beta > 0).pop(), 1];
+      if (theta === 360) return [live[live.length - 1], 1];
       const q = ((theta % 360) + 360) % 360;
-      for (const ph of phases) if (ph.beta > 0 && q < ph.end) return [ph, Math.min(1, Math.max(0, (q - ph.start) / ph.beta))];
-      return [phases[0], 0];
+      for (const ph of live) if (q < ph.end) return [ph, Math.min(1, Math.max(0, (q - ph.start) / ph.beta))];
+      return [live[0], 0];
     }
     const at = theta => state(...phaseAt(theta));
 
     // Points where velocity, acceleration or jerk jump: phase boundaries and jumps inside a law.
     // A velocity jump makes acceleration an impulse; an acceleration jump makes jerk an impulse. Neither gets a finite value.
-    const live = phases.filter(q => q.beta > 0), breaks = [], tm = Math.min(p.tRise, p.tFall);
+    const moving = live.filter(q => q.type !== 'dwell'), breaks = [], tm = Math.min(...moving.map(q => q.t));
     const tol = [L / tm, L / tm ** 2, L / tm ** 3].map(v => 1e-6 * v);
     const add = (theta, b, a) => {
       const dv = Math.abs(a.v - b.v) > tol[0], da = Math.abs(a.a - b.a) > tol[1], dj = Math.abs(a.j - b.j) > tol[2];
@@ -480,16 +620,13 @@ const CamCore = (() => {
     };
     live.forEach((ph, i) => {
       add(ph.start, state(live[(i + live.length - 1) % live.length], 1), state(ph, 0));
-      if (ph.key === 'rise' || ph.key === 'fall') for (const u0 of Law.brk || []) {
-        const u = ph.key === 'fall' ? 1 - u0 : u0;
-        add(ph.start + u * ph.beta, state(ph, u, -1), state(ph, u, 1));
-      }
+      if (ph.law) for (const u of ph.law.brk || []) add(ph.start + u * ph.beta, state(ph, u, -1), state(ph, u, 1));
     });
     breaks.sort((a, b) => a.theta - b.theta);
     const near = (q, theta) => Math.abs(q.theta - theta) < 1e-6 || (q.theta === 0 && Math.abs(theta - 360) < 1e-6);
     const impulseAt = theta => breaks.some(q => q.impulse && near(q, theta));
     const accImpulseAt = theta => breaks.some(q => q.vImp && near(q, theta));
-    return { T, omega, rpm: 60 / T, dir, osc, L, Rb, Rr, Rp, arm: A, phases, law: Law, state, at, phaseAt, breaks, impulseAt, accImpulseAt };
+    return { T, omega, rpm: 60 / T, dir, osc, flat, fl, input: p.input, offset: off, L, Rb, Rr, Rp, arm: A, phases: live, state, at, phaseAt, breaks, impulseAt, accImpulseAt };
   }
 
   // States from 0° to 360° in order. Moving phases use a multiple of 8 steps so that every jump inside a law
@@ -497,10 +634,9 @@ const CamCore = (() => {
   function sample(m, perDegree, least) {
     const out = []; let seg = 0;
     for (const ph of m.phases) {
-      if (ph.beta <= 0) continue;
-      const moving = ph.key === 'rise' || ph.key === 'fall';
-      const n = moving ? 8 * Math.ceil(Math.max(least, ph.beta * perDegree) / 8) : Math.max(8, Math.ceil(ph.beta * perDegree));
-      const inner = moving ? (m.law.brk || []).map(u => ph.key === 'fall' ? 1 - u : u) : [];
+      const moving = ph.type !== 'dwell';
+      const n = moving ? 8 * Math.ceil(Math.max(least * ph.beta / 360 * 3, Math.min(least, 24), ph.beta * perDegree) / 8) : Math.max(8, Math.ceil(ph.beta * perDegree));
+      const inner = moving ? ph.law.brk || [] : [];
       seg++;
       for (let i = 0; i <= n; i++) {
         const u = i / n;
@@ -512,19 +648,20 @@ const CamCore = (() => {
   }
 
   function extremes(samples) {
-    const x = { phiRise: null, phiFall: null, rhoMin: null, vMax: null, vMin: null, aMax: null, aMin: null, jMax: null, jMin: null };
+    const x = { phiMax: null, rhoMin: null, rhoAll: null, vMax: null, vMin: null, aMax: null, aMin: null, jMax: null, jMin: null, kMin: null, alongMin: null, alongMax: null };
     for (const q of samples) {
-      if (q.phase === 'rise' && (!x.phiRise || q.phi > x.phiRise.phi)) x.phiRise = q;
-      if (q.phase === 'fall' && (!x.phiFall || q.phi < x.phiFall.phi)) x.phiFall = q;
+      if (!x.phiMax || Math.abs(q.phi) > Math.abs(x.phiMax.phi)) x.phiMax = q;
       if (q.rho > 0 && (!x.rhoMin || q.rho < x.rhoMin.rho)) x.rhoMin = q;   // convex parts only
+      if (!x.rhoAll || q.rho < x.rhoAll.rho) x.rhoAll = q;
       if (!x.vMax || q.v > x.vMax.v) x.vMax = q;
       if (!x.vMin || q.v < x.vMin.v) x.vMin = q;
       if (!x.aMax || q.a > x.aMax.a) x.aMax = q;
       if (!x.aMin || q.a < x.aMin.a) x.aMin = q;
       if (!x.jMax || q.j > x.jMax.j) x.jMax = q;   // finite values only
       if (!x.jMin || q.j < x.jMin.j) x.jMin = q;
+      if (q.k !== undefined && (!x.kMin || Math.abs(q.k) < Math.abs(x.kMin.k))) x.kMin = q;
+      if (q.along !== undefined) { if (!x.alongMin || q.along < x.alongMin.along) x.alongMin = q; if (!x.alongMax || q.along > x.alongMax.along) x.alongMax = q; }
     }
-    x.phiMax = Math.abs(x.phiFall.phi) > x.phiRise.phi ? x.phiFall : x.phiRise;
     if (!x.rhoMin) x.rhoMin = { rho: Infinity, theta: 0, phase: 'low' };
     return x;
   }
@@ -592,45 +729,62 @@ const CamCore = (() => {
   }
 
   // Smallest whole-mm base circle that satisfies the pressure angle guide and the curvature guide
-  function suggestBase(p) {
+  function suggestBase(p0) {
+    const p = normalize(p0);
     const ok = base => {
       const q = { ...p, base };
       if (Object.keys(validate(q)).length) return false;
       const m = model(q), x = extremes(sample(m, 1, 120));
+      if (m.flat) return x.rhoAll.rho >= 1.002 * LIMITS.sharp && (!m.osc || Math.abs(x.kMin.k) >= 0.2);
       return Math.abs(x.phiMax.phi) <= LIMITS.pressure - 0.02 && (m.Rr === 0 || x.rhoMin.rho >= 1.002 * LIMITS.rollerRatio * m.Rr);   // small margin for the coarser sampling
     };
     let lo = Math.floor(p.base), hi = Math.max(lo + 1, 4);
-    while (!ok(hi)) { lo = hi; hi *= 2; if (hi > 1e5 || (p.motion === 'oscillating' && hi > 4 * (p.arm + p.pivot))) return null; }
+    while (!ok(hi)) { lo = hi; hi *= 2; if (hi > 1e5 || (p.motion === 'oscillating' && hi > 4 * ((p.arm || 0) + p.pivot))) return null; }
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid; }
     return hi;
   }
 
   function checks(p, m, x, cut, maxR) {
-    const list = [], r1 = v => v.toFixed(1), phi = Math.abs(x.phiMax.phi), where = x.phiMax.phase === 'rise' ? 'rise' : 'fall';
+    const list = [], r1 = v => v.toFixed(1), phi = Math.abs(x.phiMax.phi), ph = m.phases.find(q => q.index === x.phiMax.pi), where = ph ? ph.name.toLowerCase() : 'the motion';
     const base = () => { const b = suggestBase(p); return b ? ` A base circle of ${b} mm or more would clear this.` : ''; };
     const over = phi > LIMITS.pressure, rho = x.rhoMin.rho, peak = over && phi < LIMITS.pressure + 0.05 ? phi.toFixed(3) : r1(phi);
-    const t = list => list.map(q => `${fmt(+q.time.toFixed(4))} s`).join(', ');
+    const t = list => [...new Set(list.map(q => `${fmt(+q.time.toFixed(4))} s`))].join(', ');
     const jumpsV = m.breaks.filter(q => q.vImp), jumpsA = m.breaks.filter(q => q.impulse && !q.vImp);
-    if (jumpsV.length) list.push({ id: 'velocity', level: 'bad', title: 'Velocity jumps', text: `Velocity changes instantly at ${t(jumpsV)}, so acceleration is infinite there and the follower would hammer the cam. ${m.Rr ? 'A roller cannot follow these sharp corners, so the motion is rounded near them. ' : ''}Use this law only to compare motion laws.` });
-    list.push(over
-      ? { id: 'pressure', level: phi > 45 ? 'bad' : 'warn', title: 'Pressure angle too high', text: `${peak}° during ${where} is above the ${LIMITS.pressure}° guide. Side thrust may jam the follower.${base()}` }
-      : { id: 'pressure', level: 'ok', title: 'Pressure angle acceptable', text: `Peak of ${r1(phi)}° during ${where}, within the ${LIMITS.pressure}° guide.` });
-    if (m.Rr > 0) {
-      const fix = over ? ' Increase the base circle or use a smaller roller.' : base() || ' Increase the base circle or use a smaller roller.';
-      if (cut || rho <= m.Rr) list.push({ id: 'undercut', level: 'bad', title: 'Undercutting', text: `${rho <= m.Rr ? `The pitch curve radius drops to ${r1(rho)} mm, but the roller radius is ${r1(m.Rr)} mm.` : 'The roller cuts into a neighbouring part of the cam.'} The red part of the profile is cut away, so the follower cannot follow the motion.${fix}` });
-      else if (rho < LIMITS.rollerRatio * m.Rr) list.push({ id: 'undercut', level: 'warn', title: 'Close to undercutting', text: `Minimum pitch radius ${r1(rho)} mm is less than twice the roller radius (${r1(2 * m.Rr)} mm). The cam nose is tight and contact stress will be high.${fix}` });
-      else list.push({ id: 'undercut', level: 'ok', title: 'No undercutting', text: `Minimum pitch radius ${rho === Infinity ? 'is unlimited' : r1(rho) + ' mm is'} more than twice the roller radius (${r1(2 * m.Rr)} mm).` });
-    } else if (rho < LIMITS.sharp) list.push({ id: 'undercut', level: 'warn', title: 'Sharp cam nose', text: `The profile radius drops to ${rho.toFixed(2)} mm. Increase the base circle or the rise and fall times.` });
-    else list.push({ id: 'undercut', level: 'ok', title: 'No undercutting', text: `A knife edge can trace any profile. Sharpest convex radius is ${rho === Infinity ? 'unlimited' : r1(rho) + ' mm'}.` });
+    const tip = m.fl === 'spherical' ? 'face' : 'roller';
+    if (jumpsV.length) list.push({ id: 'velocity', level: 'bad', title: 'Velocity jumps', text: `Velocity changes instantly at ${t(jumpsV)}, so acceleration is infinite there and the follower would hammer the cam. ${m.Rr ? `A ${tip} cannot follow these sharp corners, so the motion is rounded near them. ` : ''}Use this law only to compare motion laws.` });
+    if (m.flat) {
+      list.push({ id: 'pressure', level: 'ok', title: 'Pressure angle 0°', text: m.osc ? 'The face passes through the pivot, so the contact force is always at right angles to the arm.' : 'The face is at right angles to the motion, so the contact force always acts along the follower axis.' });
+      const r = x.rhoAll.rho;
+      if (r <= 0) list.push({ id: 'undercut', level: 'bad', title: 'Cusp in the profile', text: `The cam radius of curvature drops to ${r1(r)} mm (${m.osc ? 'it must stay positive' : 'ρ = Rb + s + s″ must stay positive'}). A flat face cannot follow this motion; the red part is not a real surface.${base()}` });
+      else if (r < LIMITS.sharp) list.push({ id: 'undercut', level: 'warn', title: 'Sharp cam nose', text: `The cam radius of curvature drops to ${r.toFixed(2)} mm. Contact stress will be very high.${base()}` });
+      else list.push({ id: 'undercut', level: 'ok', title: 'No cusps', text: `The cam is convex everywhere. Smallest radius of curvature ${r === Infinity ? 'is unlimited' : r1(r) + ' mm'}.` });
+      if (m.osc && x.kMin && Math.abs(x.kMin.k) < 0.2) list.push({ id: 'turn', level: 'bad', title: 'Face turns too fast', text: `At ${fmt(+x.kMin.time.toFixed(4))} s the face turns almost as fast as the cam, so the contact point runs far along the face. Use longer rise and fall times or smaller swings.` });
+      const a = x.alongMin.along, b = x.alongMax.along;
+      if (m.osc) {
+        if (a <= 0) list.push({ id: 'face', level: 'bad', title: 'Contact passes the pivot', text: `The contact point reaches the pivot side of the face (${r1(a)} mm). Move the pivot farther from the cam centre.` });
+        else list.push({ id: 'face', level: 'info', title: 'Face length', text: `The contact point moves between ${r1(a)} and ${r1(b)} mm from the pivot along the face. Make the face reach at least ${r1(b)} mm from the pivot, plus a margin.` });
+      } else list.push({ id: 'face', level: 'info', title: 'Face width', text: `The contact point moves from ${r1(a)} to ${r1(b)} mm across the face, measured from the follower axis. A face centred on the axis must be at least ${r1(2 * Math.max(Math.abs(a), Math.abs(b)))} mm wide, plus a margin.` });
+    } else {
+      list.push(over
+        ? { id: 'pressure', level: phi > 45 ? 'bad' : 'warn', title: 'Pressure angle too high', text: `${peak}° during ${where} is above the ${LIMITS.pressure}° guide. Side thrust may jam the follower.${base()}${!m.osc && !m.offset ? ' An offset of the follower can also lower it.' : ''}` }
+        : { id: 'pressure', level: 'ok', title: 'Pressure angle acceptable', text: `Peak of ${r1(phi)}° during ${where}, within the ${LIMITS.pressure}° guide.` });
+      if (m.Rr > 0) {
+        const fix = over ? ` Increase the base circle or use a smaller ${tip === 'face' ? 'face radius' : 'roller'}.` : base() || ` Increase the base circle or use a smaller ${tip === 'face' ? 'face radius' : 'roller'}.`;
+        if (cut || rho <= m.Rr) list.push({ id: 'undercut', level: 'bad', title: 'Undercutting', text: `${rho <= m.Rr ? `The pitch curve radius drops to ${r1(rho)} mm, but the ${tip} radius is ${r1(m.Rr)} mm.` : `The ${tip} cuts into a neighbouring part of the cam.`} The red part of the profile is cut away, so the follower cannot follow the motion.${fix}` });
+        else if (rho < LIMITS.rollerRatio * m.Rr) list.push({ id: 'undercut', level: 'warn', title: 'Close to undercutting', text: `Minimum pitch radius ${r1(rho)} mm is less than twice the ${tip} radius (${r1(2 * m.Rr)} mm). The cam nose is tight and contact stress will be high.${fix}` });
+        else list.push({ id: 'undercut', level: 'ok', title: 'No undercutting', text: `Minimum pitch radius ${rho === Infinity ? 'is unlimited' : r1(rho) + ' mm is'} more than twice the ${tip} radius (${r1(2 * m.Rr)} mm).` });
+      } else if (rho < LIMITS.sharp) list.push({ id: 'undercut', level: 'warn', title: 'Sharp cam nose', text: `The profile radius drops to ${rho.toFixed(2)} mm. Increase the base circle or the rise and fall times.` });
+      else list.push({ id: 'undercut', level: 'ok', title: 'No undercutting', text: `A knife edge can trace any profile. Sharpest convex radius is ${rho === Infinity ? 'unlimited' : r1(rho) + ' mm'}.` });
+    }
     if (m.osc && m.arm.d < maxR + Math.max(3, p.shaft / 2)) list.push({ id: 'pivot', level: 'bad', title: 'Pivot too close', text: `The pivot is ${r1(m.arm.d)} mm from the cam centre, but the cam reaches ${r1(maxR)} mm. Leave room for the pivot shaft: use a longer pivot distance.` });
     if (p.base < LIMITS.hubRatio * p.shaft) list.push({ id: 'hub', level: 'warn', title: 'Thin hub', text: `Only ${r1((p.base - p.shaft) / 2)} mm of material remains around the shaft. Aim for a base circle of at least ${fmt(Math.ceil(LIMITS.hubRatio * p.shaft))} mm.` });
     if (jumpsA.length) list.push({ id: 'smooth', level: 'info', title: 'Acceleration steps', text: `Acceleration changes suddenly at ${t(jumpsA)}, so jerk is undefined (theoretically infinite) there. Use a smoother law, such as Cycloidal or 3-4-5 Polynomial, for higher speeds.` });
     return list;
   }
 
-  function design(p) {
-    const m = model(p), samples = sample(m, 4, 400), x = extremes(samples);
-    const profile = surface(samples, m.Rr), cut = markUndercut(profile, samples, m.Rr);
+  function design(p0) {
+    const p = normalize(p0), m = model(p), samples = sample(m, 4, 400), x = extremes(samples);
+    const profile = surface(samples, m.Rr), cut = m.flat ? profile.reduce((n, q, i) => n + ((q.cut = samples[i].rho <= 0) ? 1 : 0), 0) : markUndercut(profile, samples, m.Rr);
     const maxRadius = Math.max(...profile.map(q => Math.hypot(q.x, q.y)));
     return { p: { ...p }, m, samples, profile, x, cut, checks: checks(p, m, x, cut, maxRadius), maxRadius };
   }
@@ -641,7 +795,7 @@ const CamCore = (() => {
   // the last point repeats the first.
   function points(m, step) {
     const n = Math.round(360 / step), list = [], corner = m.breaks.filter(q => q.vImp);
-    const side = th => { const live = m.phases.filter(q => q.beta > 0), k = live.findIndex(q => Math.abs(q.start - th) < 1e-9); return m.state(live[(k + live.length - 1) % live.length], 1); };
+    const side = th => { const live = m.phases, k = live.findIndex(q => Math.abs(q.start - th) < 1e-9); return m.state(live[(k + live.length - 1) % live.length], 1); };
     for (let i = 0; i < n; i++) {
       const th = i * step, prev = (i - 1) * step;
       for (const c of corner) if (c.theta > prev + 1e-9 && c.theta < th - 1e-9 && i > 0) { list.push(side(c.theta)); list.push(m.at(c.theta)); }
@@ -656,15 +810,15 @@ const CamCore = (() => {
   }
   const toText = (pts, sep) => pts.map(q => [q.x, q.y, q.z].map(v => v.toFixed(4)).join(sep)).join('\r\n') + '\r\n';
 
-  return { LAWS, SAMPLE, LIMITS, arm, validate, model, sample, extremes, suggestBase, design, points, toText, surface };
+  return { LAWS, SAMPLE, LIMITS, FOLLOWERS, normalize, toAngle, toTime, maxLevel, arm, flatArm, validate, model, sample, extremes, suggestBase, design, points, toText, surface };
 })();
 
 </script>
 <script>
 {
 const C = CamCore, $ = id => document.getElementById(id), RAD = Math.PI / 180;
-const NUM = ['tRise', 'tHigh', 'tFall', 'tLow', 'shaft', 'base', 'lift', 'swing', 'roller', 'arm', 'pivot'], KEY = 'cam-profile-designer';
-const PHASE = { rise: 'Rise', high: 'High dwell', fall: 'Fall', low: 'Low dwell' };
+const NUM = ['rpm', 'shaft', 'base', 'roller', 'face', 'offset', 'arm', 'pivot'], KEY = 'cam-profile-designer';
+const LAWOPTS = Object.entries(C.LAWS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 const SPEEDS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10];
 let d = null, theta = 0, playing = false, last = 0, pts = [], view = null, plots = [], step = 1, saver = null, hover = null;
 
@@ -676,49 +830,117 @@ const unit = (v, u) => `${v}<small>${u}</small>`;
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { } } };
 
 // ---------- inputs
+const segBox = $('segs');
+const svg = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="2" fill="none"/></svg>`;
+function segRow(s, i) {
+  const li = document.createElement('li');
+  li.className = 'sg'; li.dataset.kind = s.type;
+  li.innerHTML = `<div class="sgt"><b>${i + 1}</b><select class="typ" aria-label="Segment ${i + 1} type"><option value="rise">Rise</option><option value="fall">Fall</option><option value="dwell">Dwell</option></select><span class="lvl"></span><button class="del" type="button" aria-label="Remove segment ${i + 1}">${svg('M3 3l10 10M13 3L3 13')}</button></div>
+<div class="sgv"><div><label for="sd${i}"></label><div class="num"><input id="sd${i}" class="dur" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-s${i}dur"><span></span></div></div>
+<div class="hbox"><label for="sh${i}"></label><div class="num"><input id="sh${i}" class="hgt" type="number" step="any" min="0" inputmode="decimal" aria-describedby="e-s${i}h"><span></span></div></div></div>
+<select class="lawsel" id="sl${i}" aria-label="Segment ${i + 1} motion type" aria-describedby="e-s${i}law">${LAWOPTS}</select>
+<p class="err" id="e-s${i}type"></p><p class="err" id="e-s${i}dur"></p><p class="err" id="e-s${i}h"></p><p class="err" id="e-s${i}law"></p>`;
+  li.querySelector('.typ').value = s.type;
+  li.querySelector('.dur').value = s.dur ?? '';
+  li.querySelector('.hgt').value = s.h ?? '';
+  li.querySelector('.lawsel').value = s.law || 'cycloidal';
+  return li;
+}
+function writeSegs(segs) { segBox.replaceChildren(...segs.map(segRow)); }
+const numOf = el => { const v = el.value.trim(); return v === '' ? NaN : Number(v); };
+function readSegs() {
+  return [...segBox.children].map(li => {
+    const type = li.querySelector('.typ').value, dur = numOf(li.querySelector('.dur'));
+    return type === 'dwell' ? { type, dur } : { type, dur, h: numOf(li.querySelector('.hgt')), law: li.querySelector('.lawsel').value };
+  });
+}
+// raw segment values, including the hidden height and law of a dwell, so that nothing typed is lost on re-render
+function readRaw() {
+  return [...segBox.children].map(li => ({ type: li.querySelector('.typ').value, dur: numOf(li.querySelector('.dur')), h: numOf(li.querySelector('.hgt')), law: li.querySelector('.lawsel').value }));
+}
+function hiddenKeys(p) {
+  const osc = p.motion === 'oscillating', off = [];
+  if (p.follower !== 'roller') off.push('roller');
+  if (p.follower !== 'spherical') off.push('face');
+  if (osc) off.push('offset'); else off.push('arm', 'pivot');
+  if (osc && p.follower === 'flat') off.push('arm');
+  if (p.input !== 'angle') off.push('rpm');
+  return off;
+}
 function read() {
   const p = {};
   for (const k of NUM) { const v = $(k).value.trim(); p[k] = v === '' ? NaN : Number(v); }
-  p.follower = $('f-knife').checked ? 'knife' : 'roller';
-  p.law = $('law').value;
+  p.input = $('i-angle').checked ? 'angle' : 'time';
+  p.segs = readSegs();
+  p.follower = ['knife', 'roller', 'flat', 'spherical'].find(k => $('f-' + k).checked) || 'roller';
   p.dir = $('d-cw').checked ? 'cw' : 'ccw';
   p.motion = $('m-osc').checked ? 'oscillating' : 'translating';
-  const off = p.motion === 'oscillating' ? ['lift'] : ['swing', 'arm', 'pivot'];
-  if (p.follower === 'knife') off.push('roller');
-  for (const k of off) if (!isFinite(p[k])) p[k] = C.SAMPLE[k];   // hidden fields keep a value
+  for (const k of hiddenKeys(p)) if (!isFinite(p[k])) p[k] = C.SAMPLE[k];   // hidden fields keep a value
   return p;
 }
 function write(p) {
-  for (const k of NUM) $(k).value = p[k];
-  $('f-knife').checked = p.follower === 'knife'; $('f-roller').checked = p.follower === 'roller';
-  $('law').value = p.law;
+  p = C.normalize(p);
+  for (const k of NUM) $(k).value = p[k] ?? C.SAMPLE[k];
+  for (const k of ['knife', 'roller', 'flat', 'spherical']) $('f-' + k).checked = p.follower === k;
+  $('i-angle').checked = p.input === 'angle'; $('i-time').checked = p.input !== 'angle';
   $('d-cw').checked = p.dir === 'cw'; $('d-ccw').checked = p.dir !== 'cw';
   $('m-osc').checked = p.motion === 'oscillating'; $('m-tr').checked = p.motion !== 'oscillating';
+  writeSegs(p.segs);
 }
+const UN = osc => osc ? { s: '°', v: 'rad/s', a: 'rad/s²', j: 'rad/s³', ds: 180 / Math.PI } : { s: 'mm', v: 'mm/s', a: 'mm/s²', j: 'mm/s³', ds: 1 };
 function check() {
-  const p = read(), e = C.validate(p);
+  const p = read(), e = C.validate(p), osc = p.motion === 'oscillating', angle = p.input === 'angle', hu = osc ? '°' : 'mm';
   for (const k of NUM) { $('e-' + k).textContent = e[k] || ''; $(k).setAttribute('aria-invalid', !!e[k]); }
-  const osc = p.motion === 'oscillating';
-  $('rollerRow').hidden = p.follower === 'knife';
-  $('liftRow').hidden = osc; for (const k of ['swing', 'arm', 'pivot']) $(k + 'Row').hidden = !osc; $('oscHint').hidden = !osc;
+  const off = hiddenKeys(p);
+  for (const k of NUM) $(k + 'Row').hidden = off.includes(k);
+  $('offHint').hidden = osc; $('oscHint').hidden = !osc;
+  $('modeHint').textContent = angle ? 'Enter the angle of each segment and the cam speed. The angles must add up to 360°.' : 'Start here. Cam speed and angles are calculated from these times.';
+  // segments: labels, units, levels, errors
+  let level = 0, total = 0, okLevels = true;
+  [...segBox.children].forEach((li, i) => {
+    const s = p.segs[i], dw = s.type === 'dwell';
+    li.dataset.kind = s.type;
+    li.querySelector('.hbox').hidden = dw; li.querySelector('.lawsel').hidden = dw;
+    li.querySelector('label[for^=sd]').textContent = angle ? 'Angle' : 'Time';
+    li.querySelector('.dur').nextElementSibling.textContent = angle ? '°' : 's';
+    li.querySelector('label[for^=sh]').textContent = s.type === 'rise' ? (osc ? 'Rise angle' : 'Rise height') : (osc ? 'Fall angle' : 'Fall height');
+    li.querySelector('.hgt').nextElementSibling.textContent = hu;
+    if (isFinite(s.dur)) total += s.dur;
+    if (!dw) { if (isFinite(s.h)) level += s.type === 'rise' ? s.h : -s.h; else okLevels = false; }
+    li.querySelector('.lvl').textContent = okLevels ? (dw ? `at ${g(level)} ${hu}` : `to ${g(level)} ${hu}`) : '';
+    for (const [k, sel] of [['dur', '.dur'], ['h', '.hgt'], ['law', '.lawsel']]) {
+      $(`e-s${i}${k}`).textContent = e[`s${i}${k}`] || ''; li.querySelector(sel).setAttribute('aria-invalid', !!e[`s${i}${k}`]);
+    }
+    $(`e-s${i}type`).textContent = e[`s${i}type`] || '';
+    li.querySelector('.del').disabled = p.segs.length <= 1;
+  });
+  $('e-segs').textContent = e.segs || '';
+  $('segsum').textContent = !p.segs.length ? '' : angle ? `Total ${g(total, 2)}° of 360°` : isFinite(total) && total > 0 ? `Total ${g(total)} s, so the cam turns at ${g(60 / total, 2)} RPM` : '';
+  $('addSeg').disabled = p.segs.length >= C.LIMITS.maxSegs;
   return { p, e, ok: !Object.keys(e).length };
 }
-const norm = p => { const q = { ...p }; if (q.follower === 'knife') q.roller = 0; if (q.motion === 'oscillating') q.lift = 0; else q.swing = q.arm = q.pivot = 0; return JSON.stringify(Object.keys(q).sort().map(k => [k, q[k]])); };
+// a canonical form of the inputs that matter, to tell whether the drawing matches them
+const norm = p => {
+  const q = { ...p }; for (const k of hiddenKeys(p)) delete q[k];
+  q.segs = p.segs.map(s => s.type === 'dwell' ? { type: s.type, dur: s.dur } : { type: s.type, dur: s.dur, h: s.h, law: s.law });
+  return JSON.stringify(Object.keys(q).sort().map(k => [k, q[k]]));
+};
 const same = p => d && norm(p) === norm(d.p);
-// units of the follower motion
-const UN = osc => osc ? { s: '°', v: 'rad/s', a: 'rad/s²', j: 'rad/s³', ds: 180 / Math.PI } : { s: 'mm', v: 'mm/s', a: 'mm/s²', j: 'mm/s³', ds: 1 };
 function edited() {
   const { p, e, ok } = check(), n = Object.keys(e).length;
   $('state').textContent = !ok ? `Fix ${n} input${n > 1 ? 's' : ''} to update the design.` : same(p) ? 'The design matches these inputs.' : 'Inputs changed. Press Generate to update.';
 }
+const firstBad = e => { const k = Object.keys(e)[0]; if (!k) return null; const m = /^s(\d+)(dur|h|law|type)$/.exec(k); return m ? $(({ dur: 'sd', h: 'sh', law: 'sl', type: 'sd' })[m[2]] + m[1]) : k === 'segs' ? $('sd0') : $(k); };
 // Returns true when the shown design matches valid inputs
 function generate() {
   const { p, e, ok } = check();
-  if (!ok) { edited(); const k = NUM.find(k => e[k]); if (k) $(k).focus(); return false; }
+  if (!ok) { edited(); firstBad(e)?.focus(); return false; }
   if (!same(p)) { theta = 0; d = C.design(p); pickSpeed(); render(); }
   store.set(p); edited();
   return true;
 }
+const phaseOf = q => d.m.phases.find(ph => ph.index === q.pi);
+const KINDS = { rise: 'Rise', fall: 'Fall', high: 'High dwell', low: 'Low dwell' };
 
 // ---------- results
 const ICON = {
@@ -731,18 +953,22 @@ function render() {
   const { m, x, p } = d, phi = x.phiMax;
   $('k-T').innerHTML = unit(g(m.T), 's');
   $('k-rpm').innerHTML = unit(g(m.rpm, 2), 'RPM');
+  $('k-T2').textContent = m.input === 'angle' ? 'From the cam speed' : `Sum of the ${m.phases.length} segment times`;
+  $('k-rpm2').textContent = m.input === 'angle' ? 'Input' : 'Calculated, not an input';
+  $('phHead').textContent = m.input === 'angle' ? 'Phase times from angles' : 'Phase angles from time';
   $('k-w').innerHTML = unit(f(m.omega, 3), 'rad/s');
   $('k-w2').textContent = p.dir === 'cw' ? 'Clockwise' : 'Counterclockwise';
   $('k-phi').innerHTML = unit(f(Math.abs(phi.phi), 1) + '°', '');
-  $('k-phi2').textContent = `During ${phi.phase}, at ${g(phi.time)} s`;
-  $('k-rho0').textContent = m.Rr ? 'Minimum pitch curve radius' : 'Minimum profile radius';
-  $('k-rho').innerHTML = unit(big(x.rhoMin.rho), 'mm');
-  $('k-rho2').textContent = m.Rr ? `Roller radius is ${g(m.Rr)} mm` : 'Convex part of the profile';
+  $('k-phi2').textContent = m.flat ? 'Flat face: always 0°' : `During ${phaseOf(phi).name.toLowerCase()}, at ${g(phi.time)} s`;
+  const tipName = m.fl === 'spherical' ? 'Face' : 'Roller';
+  $('k-rho0').textContent = m.Rr ? 'Minimum pitch curve radius' : m.flat ? 'Minimum cam curvature radius' : 'Minimum profile radius';
+  $('k-rho').innerHTML = unit(big(m.flat ? x.rhoAll.rho : x.rhoMin.rho), 'mm');
+  $('k-rho2').textContent = m.Rr ? `${tipName} radius is ${g(m.Rr)} mm` : m.flat ? 'Must stay above 0' : 'Convex part of the profile';
   const un = UN(m.osc), top = (hi, lo, k) => hi[k] > -lo[k] - 1e-9 * Math.abs(hi[k]) ? hi : lo;
   const scaled = (v, k) => m.osc ? unit(big(v), un[k]) : v >= 1e9 ? unit((v / 1000).toExponential(2).replace(/e\+?(\d+)/, '×10<sup>$1</sup>'), un[k].replace('mm', 'm')) : v >= 1e5 ? unit(big(v / 1000), un[k].replace('mm', 'm')) : unit(big(v), un[k]);
   for (const [id, q, k] of [['vel', top(x.vMax, x.vMin, 'v'), 'v'], ['acc', top(x.aMax, x.aMin, 'a'), 'a'], ['jerk', top(x.jMax, x.jMin, 'j'), 'j']]) {
     $('k-' + id).innerHTML = scaled(Math.abs(q[k]), k);
-    $(`k-${id}2`).textContent = Math.abs(q[k]) < 1e-12 ? 'Zero inside the phases' : `During ${q.phase}`;
+    $(`k-${id}2`).textContent = Math.abs(q[k]) < 1e-12 ? 'Zero inside the segments' : `During ${phaseOf(q).name.toLowerCase()}`;
   }
   const vI = m.breaks.filter(q => q.vImp), aI = m.breaks.filter(q => q.impulse && !q.vImp), st = m.breaks.filter(q => !q.impulse), when = a => [...new Set(a.map(q => g(q.time)))].map(t => t + ' s').join(', ');
   const fin = (k, q) => Math.abs(q[k]) < 1e-12 ? 'zero' : `${scaled(Math.abs(q[k]), k).replace(/<[^>]+>/g, ' ').replace(/ +/g, ' ').trim()}`;
@@ -753,8 +979,9 @@ function render() {
     aI.length ? `Acceleration jumps at ${when(aI)} (dashed lines). Jerk is undefined there, theoretically infinite, so arrows mark an impulse and not a value.` : '',
     st.length ? `Jerk has a finite step at ${when(st)}, shown by dashed lines.` : '',
     !m.breaks.length ? 'Velocity, acceleration and jerk are continuous everywhere.' : !vI.length && !aI.length ? 'Velocity and acceleration are continuous.' : ''].filter(Boolean).join(' ');
-  $('phaseKey').innerHTML = m.phases.filter(q => q.beta > 0).map(q => `<li><svg viewBox="0 0 26 10" aria-hidden="true"><path d="M0 5h26" stroke="var(--${q.key})" stroke-width="5"/></svg>${q.name}</li>`).join('');
-  $('phases').innerHTML = m.phases.map(q => `<tr><td><i style="background:var(--${q.key})"></i>${q.name}</td><td>${g(q.t)} s</td><td><b>${g(q.beta, 2)}°</b></td><td>${g(q.start, 1)}° – ${g(q.end, 1)}°</td></tr>`).join('') +
+  const kinds = ['rise', 'high', 'fall', 'low'].filter(k => m.phases.some(q => q.kind === k)), mid = m.phases.some(q => q.cat === 'mid');
+  $('phaseKey').innerHTML = kinds.map(k => `<li><svg viewBox="0 0 26 10" aria-hidden="true"><path d="M0 5h26" stroke="var(--${k})" stroke-width="5"/></svg>${k === 'high' && mid ? 'Raised dwell' : KINDS[k]}</li>`).join('');
+  $('phases').innerHTML = m.phases.map(q => `<tr><td><i style="background:var(--${q.kind})"></i>${q.name}</td><td>${g(q.t)} s</td><td><b>${g(q.beta, 2)}°</b></td><td>${g(q.start, 1)}° – ${g(q.end, 1)}°</td></tr>`).join('') +
     `<tr><td>Full turn</td><td>${g(m.T)} s</td><td><b>360°</b></td><td></td></tr>`;
   $('checks').innerHTML = d.checks.map(c => `<li class="${c.level}"><svg viewBox="0 0 22 22" aria-hidden="true">${ICON[c.level]}</svg><b>${c.title}</b><p>${c.text}</p></li>`).join('');
   const sw = (a, t) => `<li><svg viewBox="0 0 26 10" aria-hidden="true"><path d="M0 5h26" fill="none" ${a}/></svg>${t}</li>`;
@@ -762,10 +989,10 @@ function render() {
     (m.Rr ? sw('stroke="var(--mute)" stroke-width="1.500" stroke-dasharray="8 3 2 3"', 'Pitch curve') : '') +
     sw('stroke="var(--ink)" stroke-width="1.500" stroke-dasharray="5 3"', `Base circle Ø${g(p.base)}`) +
     sw('stroke="var(--ink)" stroke-width="2"', `Shaft hole Ø${g(p.shaft)}`) +
-    (m.Rr ? sw('stroke="var(--act)" stroke-width="3"', `Roller Ø${g(p.roller)}`) : sw('stroke="var(--act)" stroke-width="3"', 'Knife-edge follower')) +
-    (m.osc ? sw('stroke="var(--act)" stroke-width="5"', `Arm ${g(p.arm)} mm, pivot ${g(p.pivot)} mm from centre`) : '') +
+    sw('stroke="var(--act)" stroke-width="3"', { roller: `Roller Ø${g(p.roller)}`, spherical: `Spherical face R${g(p.face)}`, flat: 'Flat-faced follower', knife: 'Knife-edge follower' }[m.fl]) +
+    (m.osc ? sw('stroke="var(--act)" stroke-width="5"', m.flat ? `Face through the pivot, ${g(p.pivot)} mm from centre` : `Arm ${g(p.arm)} mm, pivot ${g(p.pivot)} mm from centre`) : m.offset ? sw('stroke="var(--act)" stroke-width="1.500" stroke-dasharray="6 4"', `Follower axis, offset ${g(m.offset)} mm`) : '') +
     (d.cut ? sw('stroke="var(--bad)" stroke-width="4"', 'Undercut') : '');
-  $('view').setAttribute('aria-label', `Cam profile. Base circle ${g(p.base)} mm, shaft hole ${g(p.shaft)} mm, largest radius ${f(d.maxRadius, 2)} mm, ${m.osc ? `oscillating follower, swing ${g(p.swing)} degrees` : `follower lift ${g(p.lift)} mm`}.`);
+  $('view').setAttribute('aria-label', `Cam profile. Base circle ${g(p.base)} mm, shaft hole ${g(p.shaft)} mm, largest radius ${f(d.maxRadius, 2)} mm, ${m.osc ? `oscillating follower, largest swing ${g(m.L / RAD)} degrees` : `largest follower lift ${g(m.L)} mm`}.`);
   table(); draw(); charts(); pose();
 }
 function table() {
@@ -777,10 +1004,11 @@ function table() {
 function draw() {
   const el = $('view'), W = el.clientWidth, H = el.clientHeight;
   if (!d || !W) return;
-  const { m, p } = d, small = W < 440, lift = m.osc ? 0 : p.lift, Rmax = m.Rb + lift, gap = .07 * Rmax, gh = .2 * Rmax;
+  const { m, p } = d, small = W < 440, lift = m.osc ? 0 : m.L, Rmax = m.Rb + lift, gap = .07 * Rmax, gh = .2 * Rmax, ox = m.osc ? 0 : m.offset;
   const y0 = m.Rp + lift + m.Rr + gap, y1 = y0 + gh, stem = y1 - m.Rp + .06 * Rmax, top = m.Rp + lift + stem;
+  const aMin = Math.min(0, ...d.samples.map(q => q.along ?? 0)), aMax = Math.max(0, ...d.samples.map(q => q.along ?? 0));   // flat face: contact range
   const ring = small ? 9 : 13, lab = small ? 62 : 108;
-  const Rout = Math.max(...d.samples.map(q => Math.hypot(q.px, q.py)));   // largest pitch radius: the ring clears both curves
+  const Rout = Math.max(...d.samples.map(q => Math.hypot(q.px, q.py)), m.osc ? 0 : Math.abs(ox) + .3 * Rmax);   // largest pitch radius: the ring clears both curves
   const Pw = m.osc ? [m.dir * m.arm.px, m.arm.py] : null;
   let k, cx, cy;
   if (m.osc) {   // fit the cam, its ring and the pivot
@@ -790,6 +1018,7 @@ function draw() {
     cx = W / 2; cy = H / 2 + 4;
   } else {
     k = Math.min((H - ring - 46) / (top + Rout), (W - 2 * (ring + lab)) / (2 * Rout));
+    if (m.flat) k = Math.min(k, (W / 2 - 16) / (Math.max(Math.abs(ox + aMin), Math.abs(ox + aMax)) + .12 * Rmax + 4));
     cx = W / 2; cy = H - 34 - ring - Rout * k;
   }
   const n = v => v.toFixed(2);
@@ -805,12 +1034,13 @@ function draw() {
   for (const q of m.phases) {
     if (q.beta <= 0) continue;
     const pad = Math.min(q.beta / 4, 180 / Math.PI * 1.5 / Ro), [ax, ay] = at(q.start + pad, Ro), [bx, by] = at(q.end - pad, Ro), [r0x, r0y] = at(q.start, p.shaft / 2 * k), [r1x, r1y] = at(q.start, Ro + 5);
-    arcs += `<path data-ph="${q.key}" d="M${n(ax)} ${n(ay)}A${n(Ro)} ${n(Ro)} 0 ${q.beta > 180 ? 1 : 0} ${m.dir > 0 ? 1 : 0} ${n(bx)} ${n(by)}" fill="none" stroke="var(--${q.key})" stroke-width="5"/>`;
+    arcs += `<path data-ph="${q.index}" d="M${n(ax)} ${n(ay)}A${n(Ro)} ${n(Ro)} 0 ${q.beta > 180 ? 1 : 0} ${m.dir > 0 ? 1 : 0} ${n(bx)} ${n(by)}" fill="none" stroke="var(--${q.kind})" stroke-width="5"/>`;
     rays += `M${n(r0x)} ${n(r0y)}L${n(r1x)} ${n(r1y)}`;
   }
   const rs = (p.shaft / 2 + (m.Rb - p.shaft / 2) * .5) * k, arrow = rs > 14;
-  const sw = Math.max(9, Math.min(.16 * Rmax * k, m.Rr ? m.Rr * k * 1.1 : 26)), gw = Math.max(12, .16 * Rmax * k), G0 = cy - y0 * k, G1 = cy - y1 * k, gd = G0 - G1;
-  const tipH = m.Rr ? 0 : sw * 1.1, Rrk = m.Rr * k;
+  const sw = Math.max(9, Math.min(.16 * Rmax * k, m.Rr ? m.Rr * k * 1.1 : 26)), fxk = cx + ox * k, gw = Math.max(12, .16 * Rmax * k), G0 = cy - y0 * k, G1 = cy - y1 * k, gd = G0 - G1;
+  const tipH = m.Rr || m.flat ? 0 : sw * 1.1, Rrk = m.Rr * k, plate = 7, faceL = (aMax + .12 * Rmax + 4) * k;
+  const capW = Math.min(Rrk, sw * .95), capY = Math.sqrt(Math.max(0, Rrk * Rrk - capW * capW));
   const hatch = x => { let s = ''; for (let i = -gd; i < gw; i += 6) { const a = Math.max(0, i), b = Math.min(gw, i + gd); if (b > a) s += `M${n(x + a)} ${n(G0 - (a - i))}L${n(x + b)} ${n(G0 - (b - i))}`; } return s; };
   el.setAttribute('viewBox', `0 0 ${W} ${H}`);
   el.innerHTML = `<path d="${grid}" stroke="var(--grid)" stroke-width="1" fill="none"/>
@@ -823,16 +1053,19 @@ ${d.cut ? `<path d="${path('x', 'y', 'cut')}" fill="none" stroke="var(--bad)" st
 <circle cx="${cx}" cy="${cy}" r="${n(p.shaft / 2 * k)}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
 <path d="M${cx - Ro - 6} ${cy}H${cx + Ro + 6}M${cx} ${cy + Ro + 6}V6" stroke="var(--mute)" stroke-width=".8" stroke-dasharray="14 4 3 4"/>
 ${arrow ? `<g id="turn" transform="translate(${m.dir > 0 ? 0 : 2 * cx} 0) scale(${m.dir} 1)"><path d="M${n(cx - rs * .94)} ${n(cy + rs * .34)}A${n(rs)} ${n(rs)} 0 0 0 ${n(cx + rs * .5)} ${n(cy + rs * .866)}" fill="none" stroke="var(--ink)" stroke-width="1.800"/><path d="M-9 -5L0 0L-9 5z" fill="var(--ink)" transform="translate(${n(cx + rs * .5 + 2)} ${n(cy + rs * .866 - 1)}) rotate(-30)"/></g>` : ''}
-<g id="labels" font-size="${small ? 13 : 14.5}" font-weight="600" fill="var(--ink)" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="4" stroke-linejoin="round">${m.phases.filter(q => q.beta > 0).map(q => `<text data-mid="${q.start + q.beta / 2}"><tspan>${small ? q.name.replace(' dwell', '') : q.name}</tspan><tspan font-weight="500"> ${g(q.beta, small ? 0 : 1)}°</tspan></text>`).join('')}</g>
+<g id="labels" font-size="${small ? 13 : 14.5}" font-weight="600" fill="var(--ink)" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="4" stroke-linejoin="round">${m.phases.filter(q => q.beta > 0).map(q => `<text data-mid="${q.start + q.beta / 2}"><tspan>${small || m.phases.length > 5 ? q.short : q.name}</tspan><tspan font-weight="500"> ${g(q.beta, small ? 0 : 1)}°</tspan></text>`).join('')}</g>
 <path id="normal" stroke="var(--act)" stroke-width="1.600" stroke-dasharray="4 3" fill="none"/>
 ${m.osc ? `<g id="follower"><circle cx="${n(cx + Pw[0] * k)}" cy="${n(cy - Pw[1] * k + 4)}" r="17" fill="var(--bg)"/><path d="M${n(cx + Pw[0] * k - 9)} ${n(cy - Pw[1] * k + 16)}h18l-9 -16z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.500"/><path d="M${n(cx + Pw[0] * k - 13)} ${n(cy - Pw[1] * k + 16)}h26" stroke="var(--ink)" stroke-width="2"/><path id="armline" stroke="var(--act)" stroke-width="${n(Math.max(5, Math.min(12, (m.Rr || 4) * k * .7)))}" stroke-linecap="round" fill="none" opacity=".9"/><circle cx="${n(cx + Pw[0] * k)}" cy="${n(cy - Pw[1] * k)}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
-<g id="tip">${m.Rr ? `<circle r="${n(Rrk)}" fill="var(--bg)" stroke="var(--act)" stroke-width="2.600"/><circle r="${n(Math.max(2, Math.min(4, Rrk * .3)))}" fill="var(--act)"/>` : '<circle r="4" fill="var(--act)"/>'}</g></g>` : `<g id="follower"><rect x="${n(-sw / 2)}" y="${n(-stem * k)}" width="${n(sw)}" height="${n(stem * k - tipH)}" fill="var(--bg)" stroke="var(--act)" stroke-width="2"/>
-${m.Rr ? `<circle r="${n(Rrk)}" fill="var(--bg)" stroke="var(--act)" stroke-width="2.600"/><circle r="${n(Math.max(2, Math.min(4, Rrk * .3)))}" fill="var(--act)"/>` : `<path d="M${n(-sw / 2)} ${n(-tipH)}L0 0L${n(sw / 2)} ${n(-tipH)}z" fill="var(--act)" stroke="var(--act)" stroke-width="1" stroke-linejoin="round"/>`}</g>
-<path d="${hatch(cx - sw / 2 - 2 - gw)}${hatch(cx + sw / 2 + 2)}" stroke="var(--ink)" stroke-width="1"/>
-<path d="M${n(cx - sw / 2 - 2 - gw)} ${n(G1)}h${n(gw)}v${n(gd)}h${n(-gw)}zM${n(cx + sw / 2 + 2)} ${n(G1)}h${n(gw)}v${n(gd)}h${n(-gw)}z" fill="none" stroke="var(--ink)" stroke-width="1.600"/>`}
+<g id="tip">${m.fl === 'spherical' ? `<circle r="${n(Rrk)}" fill="var(--act)" fill-opacity=".22" stroke="var(--act)" stroke-width="2.600"/><circle r="2.500" fill="var(--act)"/>` : m.Rr ? `<circle r="${n(Rrk)}" fill="var(--bg)" stroke="var(--act)" stroke-width="2.600"/><circle r="${n(Math.max(2, Math.min(4, Rrk * .3)))}" fill="var(--act)"/>` : m.flat ? '<circle r="4" fill="var(--bg)" stroke="var(--act)" stroke-width="2.200"/>' : '<circle r="4" fill="var(--act)"/>'}</g></g>` : `${ox ? `<path d="M${n(fxk)} ${n(cy + Ro)}V${n(G1 - 4)}" stroke="var(--act)" stroke-width="1.200" stroke-dasharray="6 4" opacity=".7"/>` : ''}<g id="follower"><rect x="${n(-sw / 2)}" y="${n(-stem * k)}" width="${n(sw)}" height="${n(stem * k - tipH - (m.flat ? plate : 0))}" fill="var(--bg)" stroke="var(--act)" stroke-width="2"/>
+${m.flat ? `<rect x="${n((aMin - .12 * Rmax - 4) * k)}" y="${-plate}" width="${n((aMax - aMin + .24 * Rmax + 8) * k)}" height="${plate}" fill="var(--act)" stroke="var(--act)" stroke-width="1"/>`
+  : m.fl === 'spherical' ? `<path d="M${n(-capW)} ${n(-Math.max(0, capW - capY))}V${n(capY)}A${n(Rrk)} ${n(Rrk)} 0 0 0 ${n(capW)} ${n(capY)}V${n(-Math.max(0, capW - capY))}Z" fill="var(--act)" fill-opacity=".22" stroke="var(--act)" stroke-width="2.600"/><circle r="2.500" fill="var(--act)"/>`
+  : m.Rr ? `<circle r="${n(Rrk)}" fill="var(--bg)" stroke="var(--act)" stroke-width="2.600"/><circle r="${n(Math.max(2, Math.min(4, Rrk * .3)))}" fill="var(--act)"/>` : `<path d="M${n(-sw / 2)} ${n(-tipH)}L0 0L${n(sw / 2)} ${n(-tipH)}z" fill="var(--act)" stroke="var(--act)" stroke-width="1" stroke-linejoin="round"/>`}</g>
+${m.flat ? '<circle id="contact" r="4" fill="var(--bg)" stroke="var(--act)" stroke-width="2.200"/>' : ''}
+<path d="${hatch(fxk - sw / 2 - 2 - gw)}${hatch(fxk + sw / 2 + 2)}" stroke="var(--ink)" stroke-width="1"/>
+<path d="M${n(fxk - sw / 2 - 2 - gw)} ${n(G1)}h${n(gw)}v${n(gd)}h${n(-gw)}zM${n(fxk + sw / 2 + 2)} ${n(G1)}h${n(gw)}v${n(gd)}h${n(-gw)}z" fill="none" stroke="var(--ink)" stroke-width="1.600"/>`}
 ${p.shaft * k > 46 ? `<text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="13.500" font-weight="600" fill="var(--ink)" stroke="var(--bg)" stroke-width="5" paint-order="stroke">Ø${g(p.shaft)}</text>` : ''}
 <text x="10" y="20" font-size="13.500" fill="var(--mute)">Grid ${gs} mm</text><text x="${W - 10}" y="20" text-anchor="end" font-size="13.500" fill="var(--mute)">${small ? (m.dir > 0 ? 'CCW' : 'CW') : m.dir > 0 ? 'Counterclockwise (CCW)' : 'Clockwise (CW)'}</text>`;
-  view = { k, cx, cy, Ro, small, spin: $('spin'), fol: $('follower'), nor: $('normal'), labels: [...$('labels').children], arcs: [...$('arcs').children], W, half: m.osc ? 0 : sw / 2 + gw + 8, Rout, Pw, arm: $('armline'), tip: $('tip') };
+  view = { k, cx, cy, Ro, small, fxk, faceL, contact: $('contact'), spin: $('spin'), fol: $('follower'), nor: $('normal'), labels: [...$('labels').children], arcs: [...$('arcs').children], W, half: m.osc ? 0 : Math.max(sw / 2 + gw + 8, m.flat ? Math.max(-aMin, aMax) * k + 10 : 0), Rout, Pw, arm: $('armline'), tip: $('tip') };
 }
 
 // Moves everything that depends on the current cam angle
@@ -840,13 +1073,17 @@ function pose() {
   if (!d || !view) return;
   const { m } = d, v = view, q = m.at(theta), X = v.cx + q.cx * v.k, Y = v.cy - q.cy * v.k;
   v.spin.setAttribute('transform', `translate(${v.cx} ${v.cy}) rotate(${-m.dir * theta})`);
-  if (m.osc) { v.arm.setAttribute('d', `M${v.cx + v.Pw[0] * v.k} ${v.cy - v.Pw[1] * v.k}L${X} ${Y}`); v.tip.setAttribute('transform', `translate(${X} ${Y})`); }
+  if (m.osc) {
+    const PX = v.cx + v.Pw[0] * v.k, PY = v.cy - v.Pw[1] * v.k;
+    v.arm.setAttribute('d', m.flat ? `M${PX} ${PY}L${PX + q.dx * v.faceL} ${PY - q.dy * v.faceL}` : `M${PX} ${PY}L${X} ${Y}`);
+    v.tip.setAttribute('transform', `translate(${X} ${Y})`);
+  } else if (m.flat) { v.fol.setAttribute('transform', `translate(${v.cx + q.fx * v.k} ${v.cy - q.fy * v.k})`); v.contact.setAttribute('transform', `translate(${X} ${Y})`); }
   else v.fol.setAttribute('transform', `translate(${X} ${Y})`);
   for (const t of v.labels) {
     const a = m.dir * (t.dataset.mid - theta) * RAD, sx = Math.sin(a), sy = -Math.cos(a), w = t._w ??= t.getComputedTextLength() / 2;
     const side = c => Math.max(-1, Math.min(1, c * 1.7)), lim = v.W - w - 4, y = v.cy + sy * (v.Ro + 11) + side(sy) * 8 + 5;
     let x = v.cx + sx * (v.Ro + 11) + side(sx) * w;
-    if (v.half && sy < 0 && Math.abs(x - v.cx) < v.half + w) x = v.cx + (sx >= 0 ? 1 : -1) * (v.half + w);   // step aside from the follower
+    if (v.half && sy < 0 && Math.abs(x - v.fxk) < v.half + w) x = v.fxk + (x >= v.fxk ? 1 : -1) * (v.half + w);   // step aside from the follower
     let tx = Math.max(w + 4, Math.min(lim, x));
     if (v.Pw) {   // step aside from the pivot
       const PX = v.cx + v.Pw[0] * v.k, PY = v.cy - v.Pw[1] * v.k + 6;
@@ -855,13 +1092,14 @@ function pose() {
     }
     t.setAttribute('x', tx); t.setAttribute('y', y);
   }
-  for (const a of v.arcs) a.setAttribute('stroke-width', a.dataset.ph === q.phase ? 10 : 5);
+  for (const a of v.arcs) a.setAttribute('stroke-width', +a.dataset.ph === q.pi ? 10 : 5);
   // common normal through the contact point and the roller centre
   const nx = q.nwx, ny = q.nwy, r = m.Rr * v.k, far = r + .34 * v.Rout * v.k;
   v.nor.setAttribute('d', Math.abs(q.phi) > .5 ? `M${X - nx * (r + 12)} ${Y + ny * (r + 12)}L${X + nx * far} ${Y - ny * far}` : '');
   $('angle').value = theta;
-  $('angle').setAttribute('aria-valuetext', `${f(theta, 1)} degrees, ${PHASE[q.phase]}`);
-  $('l-t').textContent = f(q.time, 3) + ' s'; $('l-th').textContent = f(theta, 1) + '°'; $('l-ph').textContent = PHASE[q.phase];
+  const pname = phaseOf(q).name;
+  $('angle').setAttribute('aria-valuetext', `${f(theta, 1)} degrees, ${pname}`);
+  $('l-t').textContent = f(q.time, 3) + ' s'; $('l-th').textContent = f(theta, 1) + '°'; $('l-ph').textContent = pname;
   const un = UN(m.osc), dg = m.osc ? 2 : 0;
   $('l-s').textContent = `${f(q.s * un.ds, 2)} ${un.s}`.replace(' °', '°'); $('l-v').textContent = `${f(q.v, m.osc ? 3 : 1)} ${un.v}`; $('l-a').textContent = m.accImpulseAt(theta) ? 'Undefined' : `${f(q.a, dg)} ${un.a}`; $('l-j').textContent = m.impulseAt(theta) ? 'Undefined' : `${f(q.j, dg)} ${un.j}`; $('l-p').textContent = f(q.phi, 1) + '°';
   for (const c of plots) c.mark(theta, q);
@@ -893,9 +1131,9 @@ function charts() {
     let s = '';
     for (const q of m.phases) {
       if (q.beta <= 0) continue;
-      const w = X(q.end) - X(q.start), size = byTime ? `${g(q.t)} s` : `${g(q.beta, 1)}°`, short = q.name.replace(/.* dwell/, 'Dwell');
-      s += `<rect x="${X(q.start)}" y="8" width="${w}" height="${foot - 8}" fill="var(--${q.key})" opacity=".09"/>`;
-      const nm = [`${q.name} ${size}`, q.name, short].find(t => t.length * 6.8 + 6 < w);
+      const w = X(q.end) - X(q.start), size = byTime ? `${g(q.t)} s` : `${g(q.beta, 1)}°`;
+      s += `<rect x="${X(q.start)}" y="8" width="${w}" height="${foot - 8}" fill="var(--${q.kind})" opacity=".09"/>`;
+      const nm = [`${q.name} ${size}`, q.name, q.short].find(t => t.length * 6.8 + 6 < w);
       if (nm) s += `<text x="${X(q.start) + w / 2}" y="22" text-anchor="middle">${nm}</text>`;
     }
     const every = Math.ceil((t1 - t0) / 6);
@@ -974,6 +1212,36 @@ function play(on) {
 $('simulate').addEventListener('click', () => { if (playing) play(false); else if (generate()) play(true); });
 $('angle').addEventListener('input', e => { play(false); theta = +e.target.value; pose(); });
 
+// ---------- segment editor
+segBox.addEventListener('change', e => {
+  const li = e.target.closest('.sg');
+  if (li && e.target.classList.contains('typ') && e.target.value !== 'dwell') {
+    const h = li.querySelector('.hgt');
+    if (h.value.trim() === '') { const any = readSegs().find(s => s.type !== 'dwell' && isFinite(s.h)); h.value = any ? any.h : 10; }
+  }
+  edited();
+});
+segBox.addEventListener('click', e => {
+  const b = e.target.closest('.del'); if (!b || b.disabled) return;
+  const i = [...segBox.children].indexOf(b.closest('.sg')), segs = readRaw();
+  segs.splice(i, 1); writeSegs(segs); edited();
+  (segBox.children[Math.min(i, segs.length - 1)]?.querySelector('.del:not(:disabled)') || $('addSeg')).focus();
+});
+$('addSeg').addEventListener('click', () => {
+  const segs = readRaw();
+  segs.push({ type: 'dwell', dur: $('i-angle').checked ? 30 : 0.1 });
+  writeSegs(segs); edited(); segBox.lastElementChild.querySelector('.typ').focus();
+});
+for (const id of ['i-time', 'i-angle']) $(id).addEventListener('change', () => {
+  // keep the same motion when switching: convert the durations when they are complete
+  const raw = readRaw(), rpm = numOf($('rpm')), toA = $('i-angle').checked, okDur = raw.every(s => isFinite(s.dur) && s.dur > 0);
+  let q = null;
+  if (toA && okDur) q = C.toAngle({ segs: raw });
+  if (!toA && okDur && isFinite(rpm) && rpm > 0) q = C.toTime({ segs: raw, rpm });
+  if (q) { if (toA) $('rpm').value = q.rpm; writeSegs(q.segs); }
+  edited();
+});
+
 // ---------- form events
 $('form').addEventListener('submit', e => {
   e.preventDefault(); play(false);
@@ -1030,7 +1298,7 @@ if (!hosted && window.top === window) $('manual').hidden = false;
 const ro = new ResizeObserver(() => { if (d) { draw(); charts(); pose(); } });
 ro.observe($('view')); ro.observe($('charts'));
 const saved = store.get();
-const start = { ...C.SAMPLE, ...saved };
+const start = saved && !Array.isArray(saved.segs) ? C.normalize(saved) : { ...C.SAMPLE, ...saved };
 write(Object.keys(C.validate(start)).length ? C.SAMPLE : start);
 generate();
 document.fonts?.ready.then(() => { if (d) { draw(); charts(); pose(); } });
