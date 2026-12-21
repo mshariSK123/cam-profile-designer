@@ -964,6 +964,33 @@ const ICON = {
   bad: '<path d="M7 1.500h8l5.500 5.500v8L15 20.500H7L1.500 15V7z" fill="currentColor"/><path d="M7.500 7.500l7 7m0-7l-7 7" stroke="var(--bg)" stroke-width="2.400"/>',
   info: '<circle cx="11" cy="11" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10v6M11 5.800v2.200" stroke="currentColor" stroke-width="2.200"/>'
 };
+// where a peak happens: every place the size of the value reaches the peak (symmetric laws peak more than once),
+// as a cam angle, or as a span where the value stays at the peak (e.g. constant velocity)
+function where(q, key) {
+  const S = d.samples, V = Math.abs(q[key]), near = 1e-3 * V, same = 1e-7 * Math.max(V, 1e-12), deg = t => f(t, 1) + '°';
+  const spots = []; let i = 0;
+  while (i < S.length) {
+    if (V - Math.abs(S[i][key]) > near) { i++; continue; }
+    let best = i, j = i;   // one cluster of samples close to the peak, inside one segment
+    while (j + 1 < S.length && S[j + 1].pi === S[i].pi && V - Math.abs(S[j + 1][key]) <= near) { j++; if (Math.abs(S[j][key]) > Math.abs(S[best][key])) best = j; }
+    if (V - Math.abs(S[best][key]) <= same * 10 + 2e-4 * V) {
+      let a = best, b = best;
+      while (a > i && Math.abs(Math.abs(S[a - 1][key]) - V) <= same) a--;
+      while (b < j && Math.abs(Math.abs(S[b + 1][key]) - V) <= same) b++;
+      const prev = spots[spots.length - 1];
+      if (!prev || Math.abs(S[best].theta - prev.q.theta) > 0.6) spots.push({ q: S[best], a: S[a].theta, b: S[b].theta });
+    }
+    i = j + 1;
+  }
+  const last = spots[spots.length - 1];
+  if (spots.length > 1 && last.q.theta > 359.5 && spots[0].q.theta < 0.5) spots.pop();   // 0° and 360° are the same point
+  if (!spots.length) spots.push({ q, a: q.theta, b: q.theta });
+  const name = s => phaseOf(s.q).name.toLowerCase(), one = s => s.b - s.a > 0.6 ? `${deg(s.a)} to ${deg(s.b)}` : deg(s.q.theta);
+  if (spots.length === 1) { const s0 = spots[0]; return s0.b - s0.a > 0.6 ? `From ${one(s0)}, ${name(s0)}` : `At ${deg(s0.q.theta)} (${g(s0.q.time)} s), ${name(s0)}`; }
+  if (spots.length > 3) return `At ${spots.length} places, first ${one(spots[0])} (${name(spots[0])})`;
+  const and = a => a.join(', ').replace(/, ([^,]*)$/, ' and $1'), names = [...new Set(spots.map(name))];
+  return 'At ' + (names.length === 1 ? `${and(spots.map(one))}, ${names[0]}` : and(spots.map(s => `${one(s)} (${name(s)})`)));
+}
 function render() {
   const { m, x, p } = d, phi = x.phiMax;
   $('k-T').innerHTML = unit(g(m.T), 's');
@@ -974,7 +1001,7 @@ function render() {
   $('k-w').innerHTML = unit(f(m.omega, 3), 'rad/s');
   $('k-w2').textContent = p.dir === 'cw' ? 'Clockwise' : 'Counterclockwise';
   $('k-phi').innerHTML = unit(f(Math.abs(phi.phi), 1) + '°', '');
-  $('k-phi2').textContent = m.flat ? 'Flat face: always 0°' : `During ${phaseOf(phi).name.toLowerCase()}, at ${g(phi.time)} s`;
+  $('k-phi2').textContent = m.flat ? 'Flat face: always 0°' : where(phi, 'phi');
   const tipName = m.fl === 'spherical' ? 'Face' : 'Roller';
   $('k-rho0').textContent = m.Rr ? 'Minimum pitch curve radius' : m.flat ? 'Minimum cam curvature radius' : 'Minimum profile radius';
   $('k-rho').innerHTML = unit(big(m.flat ? x.rhoAll.rho : x.rhoMin.rho), 'mm');
@@ -983,7 +1010,7 @@ function render() {
   const scaled = (v, k) => m.osc ? unit(big(v), un[k]) : v >= 1e9 ? unit((v / 1000).toExponential(2).replace(/e\+?(\d+)/, '×10<sup>$1</sup>'), un[k].replace('mm', 'm')) : v >= 1e5 ? unit(big(v / 1000), un[k].replace('mm', 'm')) : unit(big(v), un[k]);
   for (const [id, q, k] of [['vel', top(x.vMax, x.vMin, 'v'), 'v'], ['acc', top(x.aMax, x.aMin, 'a'), 'a'], ['jerk', top(x.jMax, x.jMin, 'j'), 'j']]) {
     $('k-' + id).innerHTML = scaled(Math.abs(q[k]), k);
-    $(`k-${id}2`).textContent = Math.abs(q[k]) < 1e-12 ? 'Zero inside the segments' : `During ${phaseOf(q).name.toLowerCase()}`;
+    $(`k-${id}2`).textContent = Math.abs(q[k]) < 1e-12 ? 'Zero inside the segments' : where(q, k);
   }
   const vI = m.breaks.filter(q => q.vImp), aI = m.breaks.filter(q => q.impulse && !q.vImp), st = m.breaks.filter(q => !q.impulse), when = a => [...new Set(a.map(q => g(q.time)))].map(t => t + ' s').join(', ');
   const fin = (k, q) => Math.abs(q[k]) < 1e-12 ? 'zero' : `${scaled(Math.abs(q[k]), k).replace(/<[^>]+>/g, ' ').replace(/ +/g, ' ').trim()}`;

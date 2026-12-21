@@ -7,6 +7,7 @@ Developer: Meshari Alkinaidri
 **Added**
 - Free list of motion segments (up to 24): any number of rises, falls and dwells, each with its own time, height and motion law
 - By time (default) or By angle with the cam speed in RPM or rad/s; switching converts the values
+- The peak velocity, acceleration, jerk and pressure angle show the cam angle where they occur (every place, when a law peaks more than once)
 - Offset of a translating follower
 - Four contact shapes: knife-edge, roller, flat-faced and spherical-faced; flat faces also on an oscillating arm
 - Checks for flat faces: cusps, face width or face length
